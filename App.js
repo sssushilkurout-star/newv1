@@ -6413,7 +6413,7 @@ function NearKartSplash({ exiting, onDone }) {
     <Animated.View style={{ flex: 1, backgroundColor: '#073DBB', opacity }}>
       <StatusBar barStyle="light-content" backgroundColor="#073DBB" />
       <Image
-        source={require('./file_0000000060a881fba3c55466eecf1efe.png')}
+        source={require('./file_00000000da4081f4bb3b4bfb02dbd025.png')}
         style={{ width: '100%', height: '100%' }}
         resizeMode="cover"
         fadeDuration={0}
@@ -6618,15 +6618,25 @@ export default function App() {
       if (sl && TR[sl]) { LANG = sl; setLangState(sl); }
       const sloc = await store.get('loc');
       if (sloc) { try { setLoc(JSON.parse(sloc)); } catch (e) { /* ignore broken saved location */ } }
-      try { await loadProductCategories(); } catch (e) { console.log('Category load error:', e); }
-      loadData(false);
+      // Start public data requests in the background so a slow network
+      // cannot keep the user trapped on the splash screen.
+      loadProductCategories().catch((e) => console.log('Category load error:', e));
+      loadData(false).catch(() => {});
       const ss = await sessionStore.get();
       if (ss) {
         let sess = null;
         try { sess = JSON.parse(ss); } catch (e) { sess = null; }
         if (sess && sess.token && sess.uid) {
           SESSION = sess;
-          try { await enterSession(sess, false, false); } catch (e) { /* session kept, user can retry */ }
+          // Restore the saved account, but cap the splash wait. If the network
+          // is slow, the app can open and the restore can finish in background.
+          const restore = enterSession(sess, false, false).catch((e) => {
+            console.log('Session restore error:', e);
+          });
+          await Promise.race([
+            restore,
+            new Promise((resolve) => setTimeout(resolve, 4500)),
+          ]);
         }
       }
     };
