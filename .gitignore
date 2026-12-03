@@ -1,0 +1,19 @@
+node_modules/
+.expo/
+dist/
+web-build/
+.env
+.env.local
+*.log
+.DS_Store
+
+# Local secrets and signing credentials
+.env*
+!.env.example
+*.jks
+*.keystore
+key.properties
+service-account*.json
+credentials*.json
+secrets/
+android/local.properties
