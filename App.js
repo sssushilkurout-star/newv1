@@ -6930,7 +6930,7 @@ export default function App() {
 
   if (recovery) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: BG }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#02034A' }}>
         <StatusBar barStyle="dark-content" />
         <ResetPassword recovery={recovery} onDone={() => { setRecovery(null); setAuthRole('buyer'); }} />
       </SafeAreaView>
@@ -6939,7 +6939,7 @@ export default function App() {
 
   if (authRole) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: BG }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#02034A' }}>
         <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
         <AuthScreen role={authRole} onSession={onSession} onClose={() => setAuthRole(null)} />
       </SafeAreaView>
@@ -6958,7 +6958,7 @@ export default function App() {
         onLogout={logout} loadErr={shopErr} />;
     }
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: SURFACE }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#02034A' }}>
         <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
         <View style={{ flex: 1, backgroundColor: BG }}>{sbody}</View>
       </SafeAreaView>
@@ -7039,7 +7039,7 @@ export default function App() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: SURFACE }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#02034A' }}>
       <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
       <View style={{ flex: 1, backgroundColor: BG }}>{body}</View>
       {!done && (
