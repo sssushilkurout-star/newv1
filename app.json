@@ -6,40 +6,30 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "icon": "./file_00000000aa148210bc80919239a2cfda.png",
+    "icon": "./1796220881731.png",
     "plugins": [
       [
         "expo-notifications",
         {
           "sounds": [
-            "./nearkart_notification.mp3"
+            "./nearkart_notification.wav"
           ],
-          "largeIcon": "./file_00000000aa148210bc80919239a2cfda.png",
+          "largeIcon": "./1796220881731.png",
           "color": "#0645C0"
-        }
-      ],
-      [
-        "expo-splash-screen",
-        {
-          "image": "./file_00000000aa148210bc80919239a2cfda.png",
-          "imageWidth": 160,
-          "resizeMode": "contain",
-          "backgroundColor": "#02034A"
         }
       ]
     ],
     "android": {
       "package": "com.nearkart.app",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/nearkart-adaptive.png",
-        "backgroundColor": "#02034A"
+        "foregroundImage": "./1796220881731.png",
+        "backgroundColor": "#FFFFFF"
       }
     },
     "splash": {
-      "image": "./file_00000000aa148210bc80919239a2cfda.png",
-      "imageWidth": 160,
-      "resizeMode": "contain",
-      "backgroundColor": "#02034A"
+      "image": "./file_0000000060a881fba3c55466eecf1efe.png",
+      "resizeMode": "cover",
+      "backgroundColor": "#073DBB"
     }
   }
 }
