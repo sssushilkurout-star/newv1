@@ -17,42 +17,29 @@
           "largeIcon": "./file_00000000aa148210bc80919239a2cfda.png",
           "color": "#0645C0"
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./file_00000000aa148210bc80919239a2cfda.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#02034A"
+        }
       ]
     ],
     "android": {
       "package": "com.nearkart.app",
       "adaptiveIcon": {
-        "foregroundImage": "./file_00000000aa148210bc80919239a2cfda.png",
-        "backgroundColor": "#FFFFFF"
+        "foregroundImage": "./assets/nearkart-adaptive.png",
+        "backgroundColor": "#02034A"
       }
     },
     "splash": {
-      "image": "./file_00000000da4081f4bb3b4bfb02dbd025.png",
-      "resizeMode": "cover",
-      "backgroundColor": "#073DBB"
+      "image": "./file_00000000aa148210bc80919239a2cfda.png",
+      "imageWidth": 160,
+      "resizeMode": "contain",
+      "backgroundColor": "#02034A"
     }
-  },
-  "plugins": [
-    [
-      "expo-splash-screen",
-      {
-        "image": "./file_00000000aa148210bc80919239a2cfda.png",
-        "imageWidth": 160,
-        "resizeMode": "contain",
-        "backgroundColor": "#02034A"
-      }
-    ]
-  ],
-  "android": {
-    "adaptiveIcon": {
-      "backgroundColor": "#02034A",
-      "foregroundImage": "./assets/nearkart-adaptive.png"
-    }
-  },
-  "splash": {
-    "image": "./file_00000000aa148210bc80919239a2cfda.png",
-    "imageWidth": 160,
-    "resizeMode": "contain",
-    "backgroundColor": "#02034A"
   }
 }
