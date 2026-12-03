@@ -9,7 +9,7 @@
  *   (expo-crypto + expo-linking are needed for Forgot Password, expo-notifications + expo-device for push)
  *
  * NEW IN THIS VERSION
- *  - Custom splash screen removed (set the native splash image in app.json).
+ *  - Animated NearKart brand splash with a matching navy native splash screen.
  *  - Language selection is available ONLY inside Profile (no language screen at app launch).
  *  - Seller can upload SHOP PROFILE PHOTO from gallery (More -> tap the photo, or Manage Your Shop)
  *  - Seller can upload PRODUCT PHOTO from gallery (photo link field removed). Buyers see the photo.
@@ -6562,7 +6562,7 @@ function NearKartSplash({ exiting, onDone }) {
 }
 
 // ROOT APP
-// (no splash screen, no language screen at launch - language is chosen only in Profile)
+// (no language screen at launch - language is chosen only in Profile)
 // ======================================================================
 const EMPTY_PROFILE = { name: '', phone: '', address: '', pincode: '' };
 
