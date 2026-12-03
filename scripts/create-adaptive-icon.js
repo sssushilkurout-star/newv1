@@ -33,7 +33,14 @@ async function main() {
     .png()
     .toFile(output);
 
+  const soundSource = path.join(root, 'ElevenLabs_audio_elevenlabs-sound-effects-v3_Soft gentle not_2026-12-03T04_30_59.mp3');
+  const soundOutput = path.join(outputDir, 'nearkart_notification.mp3');
+  if (!fs.existsSync(soundSource)) {
+    throw new Error('NearKart notification sound source is missing: ' + soundSource);
+  }
+  fs.copyFileSync(soundSource, soundOutput);
   console.log('Created padded Android adaptive icon:', output);
+  console.log('Prepared NearKart notification sound:', soundOutput);
 }
 
 main().catch((error) => {

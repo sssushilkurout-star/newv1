@@ -33,11 +33,14 @@ jobs:
       - name: Install Dependencies
         run: npm install --legacy-peer-deps
 
+      - name: Prepare Android Assets
+        run: npm run preandroid
+
       - name: Check Expo Configuration
         run: npx expo config --type public
 
       - name: Generate Android Project
-        run: npx expo prebuild --platform android --non-interactive
+        run: CI=1 npx expo prebuild --platform android
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4

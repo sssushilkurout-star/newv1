@@ -6,15 +6,15 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
-    "icon": "./1796220881731.png",
+    "icon": "./file_00000000aa148210bc80919239a2cfda.png",
     "plugins": [
       [
         "expo-notifications",
         {
           "sounds": [
-            "./nearkart_notification.wav"
+            "./assets/nearkart_notification.mp3"
           ],
-          "largeIcon": "./1796220881731.png",
+          "largeIcon": "./file_00000000aa148210bc80919239a2cfda.png",
           "color": "#0645C0"
         }
       ]
@@ -22,12 +22,12 @@
     "android": {
       "package": "com.nearkart.app",
       "adaptiveIcon": {
-        "foregroundImage": "./1796220881731.png",
+        "foregroundImage": "./assets/nearkart-adaptive.png",
         "backgroundColor": "#FFFFFF"
       }
     },
     "splash": {
-      "image": "./file_0000000060a881fba3c55466eecf1efe.png",
+      "image": "./file_00000000da4081f4bb3b4bfb02dbd025.png",
       "resizeMode": "cover",
       "backgroundColor": "#073DBB"
     }
