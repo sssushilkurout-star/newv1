@@ -992,7 +992,7 @@ async function registerPushToken() {
     name: 'NearKart Notifications',
     importance: Notif.AndroidImportance.MAX,
     vibrationPattern: [0, 250, 150, 250],
-    sound: 'nearkart_notification.wav',
+    sound: 'nearkart_notification.mp3',
     enableVibrate: true,
   });
 
@@ -1000,7 +1000,7 @@ async function registerPushToken() {
     name: 'NearKart Order Alerts',
     importance: Notif.AndroidImportance.MAX,
     vibrationPattern: [0, 350, 150, 350],
-    sound: 'nearkart_notification.wav',
+    sound: 'nearkart_notification.mp3',
     enableVibrate: true,
     description: 'New orders and order updates from NearKart',
   });
@@ -1009,7 +1009,7 @@ async function registerPushToken() {
     name: 'NearKart Offers',
     importance: Notif.AndroidImportance.DEFAULT,
     vibrationPattern: [0, 180, 120, 180],
-    sound: 'nearkart_notification.wav',
+    sound: 'nearkart_notification.mp3',
     enableVibrate: true,
     description: 'Nearby shops and special offers',
   });
