@@ -9,7 +9,7 @@
     "newArchEnabled": true,
     "icon": "./nearkart-icon.png",
     "splash": {
-      "image": "./nearkart-icon.png",
+      "image": "./nearkart-splash-transparent.png",
       "resizeMode": "contain",
       "backgroundColor": "#073DBB"
     },

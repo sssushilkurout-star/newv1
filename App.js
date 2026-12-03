@@ -7121,12 +7121,22 @@ const EMPTY_PROFILE = { name: '', phone: '', address: '', pincode: '' };
 
 // Full-screen startup video. Keep this component outside App so its hooks
 // remain stable while the main app finishes loading.
-function StartupVideoSplash({ onFinish }) {
+function StartupVideoSplash({ onFinish, start }) {
   const player = useVideoPlayer(require('./lv_0_20261203183655.mp4'), (instance) => {
     instance.loop = false;
     instance.muted = true;
-    instance.play();
   });
+
+  // Start only after the native launch frame is dismissed, so the video
+  // cannot finish underneath Android's static launch screen.
+  useEffect(() => {
+    if (!start) return undefined;
+    let cancelled = false;
+    SplashScreen.hideAsync().catch(() => {}).finally(() => {
+      if (!cancelled) player.play();
+    });
+    return () => { cancelled = true; };
+  }, [player, start]);
 
   useEffect(() => {
     let finished = false;
@@ -7451,10 +7461,6 @@ export default function App() {
     return () => clearInterval(timer);
   }, [loadProductCategories]);
 
-  useEffect(() => {
-    if (startupReady) SplashScreen.hideAsync().catch(() => {});
-  }, [startupReady]);
-
   // ---------- password reset deep link ----------
   useEffect(() => {
     if (!ExLink) return undefined;
@@ -7583,7 +7589,7 @@ export default function App() {
   // ======================================================================
 
   // language screen: only when the user taps Language inside Profile (or seller More)
-  if (!splashFinished || !startupReady) return <StartupVideoSplash onFinish={() => setSplashFinished(true)} />;
+  if (!splashFinished || !startupReady) return <StartupVideoSplash start={startupReady} onFinish={() => setSplashFinished(true)} />;
 
   if (showLang) {
     return (
