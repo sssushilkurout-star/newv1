@@ -7119,6 +7119,47 @@ function NearKartSplash() {
 // ======================================================================
 const EMPTY_PROFILE = { name: '', phone: '', address: '', pincode: '' };
 
+// Full-screen startup video. Keep this component outside App so its hooks
+// remain stable while the main app finishes loading.
+function StartupVideoSplash({ onFinish }) {
+  const player = useVideoPlayer(require('./lv_0_20261203183655.mp4'), (instance) => {
+    instance.loop = false;
+    instance.muted = true;
+    instance.play();
+  });
+
+  useEffect(() => {
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      onFinish && onFinish();
+    };
+    const endSub = player.addListener('playToEnd', finish);
+    const statusSub = player.addListener('statusChange', (event) => {
+      if (event && event.status === 'error') finish();
+    });
+    return () => {
+      endSub.remove();
+      statusSub.remove();
+    };
+  }, [player, onFinish]);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: '#073dbb' }}>
+      <StatusBar hidden />
+      <VideoView
+        player={player}
+        style={{ flex: 1, width: '100%' }}
+        contentFit="contain"
+        nativeControls={false}
+        allowsPictureInPicture={false}
+        surfaceType="textureView"
+      />
+    </View>
+  );
+}
+
 export default function App() {
   const [productCategories, setProductCategories] = useState([]);
   const [homeCategories, setHomeCategories] = useState([]);
