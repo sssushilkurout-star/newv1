@@ -18,7 +18,7 @@
         "expo-notifications",
         {
           "sounds": [
-            "./nearkart_notification.wav"
+            "./nearkart_notification.mp3"
           ],
           "largeIcon": "./nearkart-icon.png",
           "color": "#0645C0"

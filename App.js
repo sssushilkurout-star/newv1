@@ -1133,28 +1133,28 @@ async function registerPushToken() {
   if (Platform.OS === 'android') {
   // Versioned channels are required because Android locks sound/vibration
   // settings after a channel is first created on the device.
-  await Notif.setNotificationChannelAsync('default_v2', {
+  await Notif.setNotificationChannelAsync('default_v3', {
     name: 'NearKart Notifications',
     importance: Notif.AndroidImportance.MAX,
     vibrationPattern: [0, 250, 150, 250],
-    sound: 'nearkart_notification.wav',
+    sound: 'nearkart_notification.mp3',
     enableVibrate: true,
   });
 
-  await Notif.setNotificationChannelAsync('orders_v2', {
+  await Notif.setNotificationChannelAsync('orders_v3', {
     name: 'NearKart Order Alerts',
     importance: Notif.AndroidImportance.MAX,
     vibrationPattern: [0, 350, 150, 350],
-    sound: 'nearkart_notification.wav',
+    sound: 'nearkart_notification.mp3',
     enableVibrate: true,
     description: 'New orders and order updates from NearKart',
   });
 
-  await Notif.setNotificationChannelAsync('offers_v2', {
+  await Notif.setNotificationChannelAsync('offers_v3', {
     name: 'NearKart Offers',
     importance: Notif.AndroidImportance.DEFAULT,
     vibrationPattern: [0, 180, 120, 180],
-    sound: 'nearkart_notification.wav',
+    sound: 'nearkart_notification.mp3',
     enableVibrate: true,
     description: 'Nearby shops and special offers',
   });
