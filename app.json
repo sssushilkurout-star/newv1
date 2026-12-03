@@ -31,5 +31,28 @@
       "resizeMode": "cover",
       "backgroundColor": "#073DBB"
     }
+  },
+  "plugins": [
+    [
+      "expo-splash-screen",
+      {
+        "image": "./file_00000000aa148210bc80919239a2cfda.png",
+        "imageWidth": 160,
+        "resizeMode": "contain",
+        "backgroundColor": "#02034A"
+      }
+    ]
+  ],
+  "android": {
+    "adaptiveIcon": {
+      "backgroundColor": "#02034A",
+      "foregroundImage": "./file_00000000aa148210bc80919239a2cfda.png"
+    }
+  },
+  "splash": {
+    "image": "./file_00000000aa148210bc80919239a2cfda.png",
+    "imageWidth": 160,
+    "resizeMode": "contain",
+    "backgroundColor": "#02034A"
   }
 }
