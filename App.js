@@ -6413,7 +6413,7 @@ function NearKartSplash({ exiting, onDone }) {
     <Animated.View style={{ flex: 1, backgroundColor: '#073DBB', opacity }}>
       <StatusBar barStyle="light-content" backgroundColor="#073DBB" />
       <Image
-        source={require('./file_0000000060a881fba3c55466eecf1efe.png')}
+        source={require('./file_00000000da4081f4bb3b4bfb02dbd025.png')}
         style={{ width: '100%', height: '100%' }}
         resizeMode="cover"
         fadeDuration={0}
