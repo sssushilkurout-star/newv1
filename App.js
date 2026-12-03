@@ -97,11 +97,15 @@
  * (shops.photo_url, products.image_url, shops.qr_url). For a big production launch move them to Supabase Storage.
  */
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import * as SplashScreen from 'expo-splash-screen';
 import {
-  Animated, View, Text as RNText, TextInput as RNTextInput, ScrollView, TouchableOpacity, StyleSheet,
+  Animated, Easing, View, Text as RNText, TextInput as RNTextInput, ScrollView, TouchableOpacity, StyleSheet,
   ActivityIndicator, SafeAreaView, StatusBar, RefreshControl, Modal, Alert, Vibration, Image,
   Linking, Switch, KeyboardAvoidingView, Platform,
 } from 'react-native';
+
+// Keep the native splash visible until the animated React splash has laid out.
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 // ======================================================================
 // CONFIG  (Supabase project URL and public publishable key)
@@ -6393,36 +6397,170 @@ function SellerFees({ shop, onBack }) {
 
 
 // ======================================================================
-// NEARKART BRAND SPLASH — short premium marketplace reveal
-// ======================================================================
+// NEARKART BRAND SPLASH — animated 2.2-second brand reveal
 function NearKartSplash({ exiting, onDone }) {
-  const opacity = useRef(new Animated.Value(1)).current;
+  const navy = '#02034A';
+  const exitOpacity = useRef(new Animated.Value(1)).current;
+  const nativeSplashHidden = useRef(false);
+  const introStarted = useRef(false);
+  const introAnimation = useRef(null);
+
+  const curveA = useRef(new Animated.Value(-34)).current;
+  const curveB = useRef(new Animated.Value(38)).current;
+  const logoOpacity = useRef(new Animated.Value(0)).current;
+  const logoScale = useRef(new Animated.Value(0.48)).current;
+  const pinDrop = useRef(new Animated.Value(-58)).current;
+  const ripple1Scale = useRef(new Animated.Value(0.35)).current;
+  const ripple1Opacity = useRef(new Animated.Value(0.65)).current;
+  const ripple2Scale = useRef(new Animated.Value(0.35)).current;
+  const ripple2Opacity = useRef(new Animated.Value(0.55)).current;
+  const signal1 = useRef(new Animated.Value(0)).current;
+  const signal2 = useRef(new Animated.Value(0)).current;
+  const signal3 = useRef(new Animated.Value(0)).current;
+  const orbitTurn = useRef(new Animated.Value(0)).current;
+  const titleOpacity = useRef(new Animated.Value(0)).current;
+  const titleY = useRef(new Animated.Value(18)).current;
+  const underlineWidth = useRef(new Animated.Value(0)).current;
+  const taglineOpacity = useRef(new Animated.Value(0)).current;
+
+  const timing = (value, toValue, duration, delay = 0, native = true) =>
+    Animated.sequence([
+      Animated.delay(delay),
+      Animated.timing(value, {
+        toValue, duration, useNativeDriver: native,
+        easing: Easing.out(Easing.cubic),
+      }),
+    ]);
+
+  const startIntro = () => {
+    if (introStarted.current) return;
+    introStarted.current = true;
+
+    const logoSpring = (value, toValue, delay = 0) => Animated.sequence([
+      Animated.delay(delay),
+      Animated.spring(value, { toValue, friction: 5, tension: 78, useNativeDriver: true }),
+    ]);
+    const ripple = (scale, opacity, delay) => Animated.sequence([
+      Animated.delay(delay),
+      Animated.parallel([
+        Animated.timing(scale, { toValue: 1.75, duration: 850, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0, duration: 850, useNativeDriver: true }),
+      ]),
+    ]);
+
+    introAnimation.current = Animated.parallel([
+      timing(curveA, 0, 850, 0),
+      timing(curveB, 0, 950, 0),
+      timing(logoOpacity, 1, 360, 300),
+      logoSpring(logoScale, 1, 300),
+      logoSpring(pinDrop, 0, 300),
+      ripple(ripple1Scale, ripple1Opacity, 820),
+      ripple(ripple2Scale, ripple2Opacity, 1020),
+      timing(signal1, 1, 260, 800),
+      timing(signal2, 1, 260, 930),
+      timing(signal3, 1, 260, 1060),
+      timing(orbitTurn, 1, 1150, 820),
+      timing(titleOpacity, 1, 420, 1200),
+      timing(titleY, 0, 420, 1200),
+      timing(underlineWidth, 174, 430, 1600, false),
+      timing(taglineOpacity, 1, 350, 1900),
+    ]);
+    introAnimation.current.start();
+  };
+
   useEffect(() => {
-    if (!exiting) return;
-    const animation = Animated.timing(opacity, {
-      toValue: 0,
-      duration: 380,
-      useNativeDriver: true,
+    if (!exiting) return undefined;
+    const animation = Animated.timing(exitOpacity, {
+      toValue: 0, duration: 320, useNativeDriver: true,
     });
     animation.start(({ finished }) => {
       if (finished && onDone) onDone();
     });
     return () => animation.stop();
-  }, [exiting, opacity]);
+  }, [exiting, exitOpacity, onDone]);
+
+  useEffect(() => () => {
+    if (introAnimation.current) introAnimation.current.stop();
+  }, []);
+
+  const onSplashLayout = () => {
+    if (!nativeSplashHidden.current) {
+      nativeSplashHidden.current = true;
+      SplashScreen.hideAsync().catch(() => {});
+    }
+    startIntro();
+  };
+
+  const orbitRotate = orbitTurn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
+
   return (
-    <Animated.View style={{ flex: 1, backgroundColor: '#073DBB', opacity }}>
-      <StatusBar barStyle="light-content" backgroundColor="#073DBB" />
-      <Image
-        source={require('./file_00000000da4081f4bb3b4bfb02dbd025.png')}
-        style={{ width: '100%', height: '100%' }}
-        resizeMode="cover"
-        fadeDuration={0}
-      />
+    <Animated.View onLayout={onSplashLayout} style={{ flex: 1, backgroundColor: navy, opacity: exitOpacity, overflow: 'hidden' }}>
+      <StatusBar barStyle="light-content" backgroundColor={navy} />
+      <Animated.View pointerEvents="none" style={{
+        position: 'absolute', width: 310, height: 310, borderRadius: 155,
+        borderWidth: 2, borderColor: 'rgba(39,155,255,0.20)',
+        top: -150, left: -135, transform: [{ translateX: curveA }, { translateY: curveA }],
+      }} />
+      <Animated.View pointerEvents="none" style={{
+        position: 'absolute', width: 350, height: 350, borderRadius: 175,
+        borderWidth: 2, borderColor: 'rgba(0,201,154,0.16)',
+        bottom: -185, right: -155, transform: [{ translateX: curveB }, { translateY: curveB }],
+      }} />
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 54 }}>
+        <View style={{ width: 230, height: 218, alignItems: 'center', justifyContent: 'center' }}>
+          <Animated.View pointerEvents="none" style={{
+            position: 'absolute', width: 184, height: 184, borderRadius: 92,
+            borderWidth: 1.5, borderColor: 'rgba(89,205,255,0.7)',
+            transform: [{ rotate: orbitRotate }],
+          }} />
+          <Animated.View pointerEvents="none" style={{
+            position: 'absolute', width: 136, height: 28, borderRadius: 70,
+            borderWidth: 2, borderColor: '#32C8F0', bottom: 12,
+            opacity: ripple1Opacity, transform: [{ scale: ripple1Scale }],
+          }} />
+          <Animated.View pointerEvents="none" style={{
+            position: 'absolute', width: 164, height: 34, borderRadius: 80,
+            borderWidth: 1.5, borderColor: 'rgba(50,200,240,0.75)', bottom: 8,
+            opacity: ripple2Opacity, transform: [{ scale: ripple2Scale }],
+          }} />
+          <Animated.Image
+            source={require('./file_00000000aa148210bc80919239a2cfda.png')}
+            resizeMode="contain"
+            fadeDuration={0}
+            style={{
+              width: 146, height: 146, opacity: logoOpacity,
+              transform: [{ translateY: pinDrop }, { scale: logoScale }],
+            }}
+          />
+          <View pointerEvents="none" style={{ position: 'absolute', right: 13, top: 69, flexDirection: 'row', alignItems: 'center' }}>
+            {[signal1, signal2, signal3].map((v, i) => (
+              <Animated.View key={i} style={{
+                width: 7 + i * 5, height: 26 + i * 12, marginLeft: 2,
+                borderRightWidth: 3, borderTopWidth: 2, borderBottomWidth: 2,
+                borderColor: '#FF9B52', borderTopRightRadius: 30, borderBottomRightRadius: 30,
+                opacity: v, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }],
+              }} />
+            ))}
+          </View>
+        </View>
+
+        <Animated.View style={{ alignItems: 'center', opacity: titleOpacity, transform: [{ translateY: titleY }] }}>
+          <RNText style={{ fontSize: 43, fontWeight: '900', letterSpacing: -1.2 }}>
+            <RNText style={{ color: '#FFFFFF' }}>Near</RNText><RNText style={{ color: '#00C99A' }}>Kart</RNText>
+          </RNText>
+          <Animated.View style={{ width: underlineWidth, height: 4, borderRadius: 3, overflow: 'hidden', flexDirection: 'row', marginTop: 5 }}>
+            <View style={{ width: '50%', height: 4, backgroundColor: '#FFFFFF' }} />
+            <View style={{ flex: 1, height: 4, backgroundColor: '#00C99A' }} />
+          </Animated.View>
+          <Animated.Text style={{ color: 'rgba(255,255,255,0.84)', fontSize: 12, letterSpacing: 1.1, marginTop: 13, opacity: taglineOpacity }}>
+            Your neighbourhood, your marketplace.
+          </Animated.Text>
+        </Animated.View>
+      </View>
     </Animated.View>
   );
 }
 
-// ======================================================================
 // ROOT APP
 // (no splash screen, no language screen at launch - language is chosen only in Profile)
 // ======================================================================
