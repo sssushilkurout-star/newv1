@@ -12,7 +12,7 @@
         "expo-notifications",
         {
           "sounds": [
-            "./ElevenLabs_audio_elevenlabs-sound-effects-v3_Soft gentle not_2026-12-03T04_30_59.mp3"
+            "./nearkart_notification.mp3"
           ],
           "largeIcon": "./file_00000000aa148210bc80919239a2cfda.png",
           "color": "#0645C0"
