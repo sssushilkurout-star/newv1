@@ -33,6 +33,9 @@ jobs:
       - name: Install Dependencies
         run: npm install --legacy-peer-deps
 
+      - name: Generate padded Android adaptive icon
+        run: node scripts/create-adaptive-icon.js
+
       - name: Check Expo Configuration
         run: npx expo config --type public
 
