@@ -106,6 +106,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import * as SplashScreen from 'expo-splash-screen';
+import { useVideoPlayer, VideoView } from 'expo-video';
 
 // Keep the native blue launch screen visible until the app is ready.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -7164,7 +7165,7 @@ export default function App() {
   const [shops, setShops] = useState([]);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [startupReady, setStartupReady] = useState(false);
+  const [startupReady, setStartupReady] = useState(false);\n  const [splashFinished, setSplashFinished] = useState(false);
   const [err, setErr] = useState('');
   const [cart, setCart] = useState(null);
   const [cartReady, setCartReady] = useState(false);
@@ -7540,7 +7541,7 @@ export default function App() {
   // ======================================================================
 
   // language screen: only when the user taps Language inside Profile (or seller More)
-  if (!startupReady) return null;
+  if (!splashFinished || !startupReady) return <StartupVideoSplash onFinish={() => setSplashFinished(true)} />;
 
   if (showLang) {
     return (
