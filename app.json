@@ -46,7 +46,7 @@
   "android": {
     "adaptiveIcon": {
       "backgroundColor": "#02034A",
-      "foregroundImage": "./file_00000000aa148210bc80919239a2cfda.png"
+      "foregroundImage": "./assets/nearkart-adaptive.png"
     }
   },
   "splash": {
