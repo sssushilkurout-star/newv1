@@ -7165,7 +7165,8 @@ export default function App() {
   const [shops, setShops] = useState([]);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [startupReady, setStartupReady] = useState(false);\n  const [splashFinished, setSplashFinished] = useState(false);
+  const [startupReady, setStartupReady] = useState(false);
+  const [splashFinished, setSplashFinished] = useState(false);
   const [err, setErr] = useState('');
   const [cart, setCart] = useState(null);
   const [cartReady, setCartReady] = useState(false);
