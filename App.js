@@ -2682,7 +2682,7 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
         {highDiscountProducts.length > 0 && <Text style={[s.h, { marginTop: 12, color: '#ff7790' }]}>🔥 Best Discounts Near You</Text>}
         {highDiscountProducts.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
           {highDiscountProducts.map((p) => <ProductTile key={'deal' + p.id} p={p} onProduct={onProduct} popular={popularProductIds.includes(String(p.id))}
-            saved={wishlistIds.includes(String(p.id))} onToggleWishlist={onToggleWishlist} />)}
+            saved={wishlistIds.includes(String(p.id))} onToggleWishlist={onToggleWishlist} onQuickAdd={quickAddProduct} />)}
         </View>}
         {!filtering && categoryDeals.map((group) => (
           <View key={'category-deals-' + group.category} style={{ marginTop: 16 }}>
@@ -2693,7 +2693,7 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
               {group.products.map((p) => <ProductTile key={'catdeal-' + p.id} p={p} onProduct={onProduct}
                 popular={popularProductIds.includes(String(p.id))}
-                saved={wishlistIds.includes(String(p.id))} onToggleWishlist={onToggleWishlist} />)}
+                saved={wishlistIds.includes(String(p.id))} onToggleWishlist={onToggleWishlist} onQuickAdd={quickAddProduct} />)}
             </View>
           </View>
         ))}
@@ -2704,7 +2704,7 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
             <Text style={[s.h, { marginTop: 2 }]}>You may also like</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
               {alts.map((p) => <ProductTile key={'alt' + p.id} p={p} onProduct={onProduct}
-                saved={wishlistIds.includes(String(p.id))} onToggleWishlist={onToggleWishlist} />)}
+                saved={wishlistIds.includes(String(p.id))} onToggleWishlist={onToggleWishlist} onQuickAdd={quickAddProduct} />)}
             </View>
           </View>
         )}
@@ -7823,8 +7823,8 @@ const s = StyleSheet.create({
   miniN: { fontSize: 14, fontWeight: '800', color: INK },
   arrow: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#e8f0ff', alignItems: 'center',
     justifyContent: 'center' },
-  pcard: { width: '48.5%', backgroundColor: SURFACE, borderRadius: 20, borderWidth: 1, borderColor: LINE,
-    padding: 9, marginBottom: 12, shadowColor: '#0b1b35', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  pcard: { width: '48.5%', minHeight: 365, backgroundColor: SURFACE, borderRadius: 16, borderWidth: 1, borderColor: LINE,
+    padding: 12, marginBottom: 12, shadowColor: '#0b1b35', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
   tile: { width: '23%', paddingVertical: 12, borderRadius: 16, alignItems: 'center', marginBottom: 10 },
   tileT: { fontSize: 11, fontWeight: '700', color: INK, marginTop: 4 },
   banner: { marginHorizontal: 14, marginTop: 12, backgroundColor: '#103d58', borderWidth: 1, borderColor: '#1b8c91', flexDirection: 'row',
