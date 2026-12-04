@@ -7628,7 +7628,8 @@ export default function App() {
   // ======================================================================
 
   // language screen: only when the user taps Language inside Profile (or seller More)
-  if (!splashFinished || !startupReady) return <StartupBrandSplash start={startupReady} onFinish={() => setSplashFinished(true)} />;
+  // Start the brand animation immediately; boot continues in parallel. Home waits for both.
+  if (!splashFinished || !startupReady) return <StartupBrandSplash start={true} onFinish={() => setSplashFinished(true)} />;
 
   if (showLang) {
     return (
