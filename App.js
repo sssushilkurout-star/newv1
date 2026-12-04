@@ -106,7 +106,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import * as SplashScreen from 'expo-splash-screen';
-import { useVideoPlayer, VideoView } from 'expo-video';
+
 
 // Keep the native blue launch screen visible until the app is ready.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -7119,53 +7119,98 @@ function NearKartSplash() {
 // ======================================================================
 const EMPTY_PROFILE = { name: '', phone: '', address: '', pincode: '' };
 
-// Full-screen startup video. Keep this component outside App so its hooks
-// remain stable while the main app finishes loading.
-function StartupVideoSplash({ onFinish, start }) {
-  const player = useVideoPlayer(require('./lv_0_20261203183655.mp4'), (instance) => {
-    instance.loop = false;
-    instance.muted = true;
-  });
+// Full-screen animated NearKart brand splash. The native blue launch screen
+// is dismissed first, then the logo and tagline animate before Home is shown.
+function StartupBrandSplash({ onFinish, start }) {
+  const logoOpacity = useRef(new Animated.Value(0)).current;
+  const logoScale = useRef(new Animated.Value(0.78)).current;
+  const taglineOpacity = useRef(new Animated.Value(0)).current;
+  const taglineY = useRef(new Animated.Value(12)).current;
+  const finishRef = useRef(onFinish);
 
-  // Start only after the native launch frame is dismissed, so the video
-  // cannot finish underneath Android's static launch screen.
+  useEffect(() => { finishRef.current = onFinish; }, [onFinish]);
+
   useEffect(() => {
     if (!start) return undefined;
     let cancelled = false;
-    SplashScreen.hideAsync().catch(() => {}).finally(() => {
-      if (!cancelled) player.play();
-    });
-    return () => { cancelled = true; };
-  }, [player, start]);
-
-  useEffect(() => {
     let finished = false;
-    const finish = () => {
-      if (finished) return;
-      finished = true;
-      onFinish && onFinish();
-    };
-    const endSub = player.addListener('playToEnd', finish);
-    const statusSub = player.addListener('statusChange', (event) => {
-      if (event && event.status === 'error') finish();
+    let animation;
+    SplashScreen.hideAsync().catch(() => {}).finally(() => {
+      if (cancelled) return;
+      animation = Animated.sequence([
+        Animated.parallel([
+          Animated.timing(logoOpacity, {
+            toValue: 1, duration: 650, useNativeDriver: true,
+          }),
+          Animated.spring(logoScale, {
+            toValue: 1, speed: 1.15, bounciness: 7, useNativeDriver: true,
+          }),
+        ]),
+        Animated.parallel([
+          Animated.timing(taglineOpacity, {
+            toValue: 1, duration: 550, useNativeDriver: true,
+          }),
+          Animated.timing(taglineY, {
+            toValue: 0, duration: 550, useNativeDriver: true,
+          }),
+        ]),
+        Animated.delay(850),
+      ]);
+      animation.start(({ finished: completed }) => {
+        if (completed && !cancelled && !finished) {
+          finished = true;
+          finishRef.current && finishRef.current();
+        }
+      });
     });
     return () => {
-      endSub.remove();
-      statusSub.remove();
+      cancelled = true;
+      if (animation) animation.stop();
     };
-  }, [player, onFinish]);
+  }, [start, logoOpacity, logoScale, taglineOpacity, taglineY]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#073dbb' }}>
+    <View style={{
+      flex: 1, backgroundColor: '#073dbb', alignItems: 'center',
+      justifyContent: 'center', paddingHorizontal: 28,
+    }}>
       <StatusBar hidden />
-      <VideoView
-        player={player}
-        style={{ flex: 1, width: '100%' }}
-        contentFit="contain"
-        nativeControls={false}
-        allowsPictureInPicture={false}
-        surfaceType="textureView"
-      />
+      <Animated.View style={{
+        alignItems: 'center',
+        opacity: logoOpacity,
+        transform: [{ scale: logoScale }],
+      }}>
+        <View style={{
+          width: 92, height: 92, borderRadius: 28,
+          alignItems: 'center', justifyContent: 'center',
+          backgroundColor: 'rgba(255,255,255,0.12)',
+          borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)',
+          marginBottom: 22,
+        }}>
+          <Ionicons name="bag-handle-outline" size={48} color="#ffffff" />
+        </View>
+        <NativeText style={{
+          color: '#ffffff', fontSize: 42, fontWeight: '800',
+          letterSpacing: -1.4,
+        }}>
+          Near<NativeText style={{ color: '#75f0c4' }}>Kart</NativeText>
+        </NativeText>
+      </Animated.View>
+      <Animated.View style={{
+        marginTop: 16, opacity: taglineOpacity,
+        transform: [{ translateY: taglineY }],
+      }}>
+        <NativeText style={{
+          color: '#ffffff', fontSize: 11, fontWeight: '700',
+          letterSpacing: 1.35, textAlign: 'center',
+        }}>
+          YOUR NEIGHBOUR HOOD, YOUR MARKETPLACE
+        </NativeText>
+      </Animated.View>
+      <View style={{
+        position: 'absolute', bottom: 42, width: 34, height: 3,
+        borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.72)',
+      }} />
     </View>
   );
 }
@@ -7589,7 +7634,7 @@ export default function App() {
   // ======================================================================
 
   // language screen: only when the user taps Language inside Profile (or seller More)
-  if (!splashFinished || !startupReady) return <StartupVideoSplash start={startupReady} onFinish={() => setSplashFinished(true)} />;
+  if (!splashFinished || !startupReady) return <StartupBrandSplash start={startupReady} onFinish={() => setSplashFinished(true)} />;
 
   if (showLang) {
     return (
