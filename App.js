@@ -2357,7 +2357,7 @@ function BuyerSavedProducts({ title, items, onBack, onProduct, wishlistIds, onTo
         {items.length === 0 ? <Text style={s.empty}>No products here yet. Explore NearKart and save products you like.</Text> :
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
             {items.map((p) => <ProductTile key={String(p.id)} p={p} onProduct={onProduct}
-              saved={wishlistIds.includes(String(p.id))} onToggleWishlist={onToggleWishlist} onQuickAdd={quickAddProduct} />)}
+              saved={wishlistIds.includes(String(p.id))} onToggleWishlist={onToggleWishlist} />)}
           </View>}
       </View>
     </ScrollView>
