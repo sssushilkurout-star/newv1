@@ -2301,40 +2301,50 @@ function ShopMini({ x, onPress, popular }) {
     </TouchableOpacity>
   );
 }
-function ProductTile({ p, onProduct, popular, saved, onToggleWishlist, cardWidth }) {
+function ProductTile({ p, onProduct, popular, saved, onToggleWishlist, cardWidth, onQuickAdd }) {
   const out = !inStock(p), deal = isProductDealLive(p), pct = productDiscountPercent(p), original = Number(p.original_price || 0);
+  const [imageBad, setImageBad] = useState(false);
+  useEffect(() => { setImageBad(false); }, [p.image_url]);
+  const rating = Number(p.rating || p.average_rating || 0);
   return (
     <TouchableOpacity style={[s.pcard, cardWidth ? { width: cardWidth } : null]} onPress={() => onProduct(p)} activeOpacity={0.88}>
-      <View style={{ position: 'relative', borderRadius: 14, overflow: 'hidden', backgroundColor: '#f1f5fb' }}>
-        <Photo url={p.image_url} name={p.name} size={124} />
-        <TouchableOpacity onPress={(e) => { e.stopPropagation?.(); const url = 'https://sssushilkurout-star.github.io/newv1/?shop=' + encodeURIComponent(String(p.shop_id)) + '&product=' + encodeURIComponent(String(p.id)); Share.share({ message: 'Check out ' + p.name + ' on NearKart.\n' + url }); }} style={{ position: 'absolute', top: 7, right: 7, backgroundColor: 'rgba(7,23,47,0.88)', borderRadius: 9, paddingHorizontal: 9, paddingVertical: 6 }}>
-          <RNText style={{ color: '#fff', fontSize: 10, fontWeight: '900' }}>↗ Share</RNText>
+      <View style={{ position: 'relative', width: '100%', aspectRatio: 1.15, borderRadius: 14, overflow: 'hidden', backgroundColor: '#f1f5fb' }}>
+        {p.image_url && !imageBad ? <Image source={{ uri: p.image_url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" onError={() => setImageBad(true)} /> :
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><RNText style={{ color: BLUE, fontWeight: '800' }}>{(p.name || '?')[0]}</RNText></View>}
+        <TouchableOpacity onPress={(e) => { e.stopPropagation?.(); const url = 'https://sssushilkurout-star.github.io/newv1/?shop=' + encodeURIComponent(String(p.shop_id)) + '&product=' + encodeURIComponent(String(p.id)); Share.share({ message: 'Check out ' + p.name + ' on NearKart.\n' + url }); }}
+          style={{ position: 'absolute', top: 8, right: 48, width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(7,23,47,0.88)', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="share-social-outline" size={17} color="#fff" />
         </TouchableOpacity>
-        {deal && <View style={{ position: 'absolute', top: 7, left: 7, backgroundColor: '#e94f70', borderRadius: 9, paddingHorizontal: 8, paddingVertical: 5 }}>
-          <RNText style={{ color: '#fff', fontSize: 11, fontWeight: '900' }}>{pct}% OFF</RNText>
+        {deal && <View style={{ position: 'absolute', top: 8, left: 8, backgroundColor: '#d94b62', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4 }}>
+          <RNText style={{ color: '#fff', fontSize: 10, fontWeight: '900' }}>{pct}% OFF</RNText>
         </View>}
         {popular && <View style={{ position: 'absolute', bottom: 7, left: 7, backgroundColor: '#ffe6a8', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4 }}>
           <RNText style={{ color: '#63420b', fontSize: 9, fontWeight: '900' }}>★ POPULAR</RNText>
         </View>}
-        {!!onToggleWishlist && <TouchableOpacity onPress={() => onToggleWishlist(p)} hitSlop={8}
-          style={{ position: 'absolute', top: 7, right: 7, width: 32, height: 32, borderRadius: 16, backgroundColor: '#ffffffee', alignItems: 'center', justifyContent: 'center' }}>
+        {!!onToggleWishlist && <TouchableOpacity onPress={(e) => { e.stopPropagation?.(); onToggleWishlist(p); }} hitSlop={8}
+          style={{ position: 'absolute', top: 8, right: 8, width: 32, height: 32, borderRadius: 16, backgroundColor: '#ffffffee', alignItems: 'center', justifyContent: 'center' }}>
           <RNText style={{ color: saved ? '#e83e62' : '#667085', fontSize: 19, fontWeight: '900' }}>{saved ? '♥' : '♡'}</RNText>
         </TouchableOpacity>}
       </View>
       <RNText style={[s.shopN, { marginTop: 9, fontSize: 14, minHeight: 36 }]} numberOfLines={2}>{p.name}</RNText>
-      {!!p.brand_name && <RNText style={[s.sub, { color: PURPLE, fontWeight: '700' }]} numberOfLines={1}>{p.brand_name}</RNText>}
-      <RNText style={s.sub} numberOfLines={1}>{p.shops ? p.shops.name : ''}</RNText>
-      <View style={[s.rowB, { marginTop: 7, alignItems: 'flex-end' }]}>
+      <RNText style={[s.sub, { height: 18, color: p.brand_name ? '#a9a0cf' : 'transparent', fontWeight: '600' }]} numberOfLines={1}>{p.brand_name || '—'}</RNText>
+      <RNText style={[s.sub, { height: 17 }]} numberOfLines={1}>{p.shops ? p.shops.name : ' '}</RNText>
+      <View style={{ height: 17, marginTop: 2, flexDirection: 'row', alignItems: 'center' }}>
+        {rating > 0 ? <><RNText style={{ color: '#f6c453', fontSize: 12 }}>★</RNText><RNText style={[s.sub, { marginLeft: 4 }]}>{rating.toFixed(1)}</RNText></> : <RNText style={s.sub}>No ratings yet</RNText>}
+      </View>
+      <View style={[s.rowB, { marginTop: 5, alignItems: 'center' }]}>
         <View style={{ flex: 1 }}>
-          <RNText style={[s.price, { fontSize: 16 }]}>{p.variant_min_price != null ? 'From ' : ''}{money(p.variant_min_price != null ? p.variant_min_price : p.price)}<RNText style={s.sub}>/{unitLabel(p.unit)}</RNText></RNText>
+          <RNText style={[s.price, { fontSize: 16 }]}>{p.variant_min_price != null ? 'From ' : ''}{money(p.variant_min_price != null ? p.variant_min_price : p.price)}<RNText style={{ color: '#9eacc0', fontSize: 12, fontWeight: '500' }}>/{unitLabel(p.unit)}</RNText></RNText>
           {deal && original > Number(p.price) && <RNText style={{ color: MUTE, fontSize: 11, textDecorationLine: 'line-through' }}>{money(original)}</RNText>}
         </View>
-        {out && <Tag t="Out of stock" kind="r" sm />}
+        {out ? <Tag t="Out of stock" kind="r" sm /> : !!onQuickAdd && <TouchableOpacity onPress={(e) => { e.stopPropagation?.(); onQuickAdd(p); }}
+          style={{ backgroundColor: '#20b982', borderRadius: 9, paddingHorizontal: 12, paddingVertical: 7 }}>
+          <RNText style={{ color: '#fff', fontWeight: '900', fontSize: 13 }}>+ Add</RNText>
+        </TouchableOpacity>}
       </View>
     </TouchableOpacity>
   );
 }
-
 function BuyerSavedProducts({ title, items, onBack, onProduct, wishlistIds, onToggleWishlist }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: BG }}>
@@ -2347,7 +2357,7 @@ function BuyerSavedProducts({ title, items, onBack, onProduct, wishlistIds, onTo
         {items.length === 0 ? <Text style={s.empty}>No products here yet. Explore NearKart and save products you like.</Text> :
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
             {items.map((p) => <ProductTile key={String(p.id)} p={p} onProduct={onProduct}
-              saved={wishlistIds.includes(String(p.id))} onToggleWishlist={onToggleWishlist} />)}
+              saved={wishlistIds.includes(String(p.id))} onToggleWishlist={onToggleWishlist} onQuickAdd={quickAddProduct} />)}
           </View>}
       </View>
     </ScrollView>
@@ -2355,7 +2365,7 @@ function BuyerSavedProducts({ title, items, onBack, onProduct, wishlistIds, onTo
 }
 
 function Home({ categories = [], homeCategories = [], activeCategoryTab, setActiveCategoryTab, shops, products, loading, err, loc, onLoc, onShop, onProduct, onReload, onMenu, onBell,
-  onProfile, onCats, onCat, bellCount, recentProducts = [], wishlistIds = [], onToggleWishlist, onWishlist }) {
+  onProfile, onCats, onCat, bellCount, recentProducts = [], wishlistIds = [], onToggleWishlist, onWishlist, onAdd }) {
   const [q, setQ] = useState('');
   const [bi, setBi] = useState(0);
   const [fOpen, setFOpen] = useState(false);
@@ -2417,6 +2427,12 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
   const visibleRecentProducts = selectedCategory
     ? recentProducts.filter((p) => normalizeCategoryName(p.category) === selectedCategory)
     : recentProducts;
+  const quickAddProduct = (p) => {
+    const shop = shops.find((x) => String(x.id) === String(p.shop_id));
+    if (!shop || p.variant_min_price != null || p.has_variants) { onProduct(p); return; }
+    onAdd && onAdd(shop, p, 1);
+    Alert.alert('Added to cart', p.name + ' added to your cart.');
+  };
 
   useEffect(() => {
     let dead = false;
@@ -2660,7 +2676,7 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingBottom: 2 }}>
             {visibleRecentProducts.slice(0, 8).map((p) => <ProductTile key={'recent'+p.id} p={p} cardWidth={166}
-              onProduct={onProduct} saved={wishlistIds.includes(String(p.id))} onToggleWishlist={onToggleWishlist} />)}
+              onProduct={onProduct} saved={wishlistIds.includes(String(p.id))} onToggleWishlist={onToggleWishlist} onQuickAdd={quickAddProduct} />)}
           </ScrollView>
         </>}
         {highDiscountProducts.length > 0 && <Text style={[s.h, { marginTop: 12, color: '#ff7790' }]}>🔥 Best Discounts Near You</Text>}
@@ -2671,7 +2687,7 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
         {!filtering && categoryDeals.map((group) => (
           <View key={'category-deals-' + group.category} style={{ marginTop: 16 }}>
             <View style={s.rowB}>
-              <Text style={s.h}>Best Deals in {group.category}</Text>
+              <Text style={s.h}>Best Deals in {String(group.category).toLowerCase().replace(/\\b\\w/g, (ch) => ch.toUpperCase())}</Text>
               <TouchableOpacity onPress={() => onCat(group.category)}><Text style={s.link}>Explore →</Text></TouchableOpacity>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
@@ -7719,7 +7735,7 @@ export default function App() {
       onCats={() => pick('cats')} onCat={openCat} bellCount={offerCount}
       recentProducts={recentProducts.map((p) => products.find((x) => String(x.id) === String(p.id)) || p)}
       wishlistIds={wishlist.map((p) => String(p.id))} onToggleWishlist={toggleWishlist}
-      onWishlist={(which) => setPage(which === 'recent' ? 'recent' : 'wishlist')} />;
+      onWishlist={(which) => setPage(which === 'recent' ? 'recent' : 'wishlist')} onAdd={addToCart} />;
   } else if (tab === 'cats') {
     body = <Categories categories={CATS} shops={shops} onShop={(shop, category) => openShop(shop, category === 'For You' ? null : category)} initial={catInit} clearInitial={() => setCatInit(null)} loc={loc} />;
   } else if (tab === 'cart') {
