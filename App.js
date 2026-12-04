@@ -2234,6 +2234,94 @@ function ResetPassword({ recovery, onDone }) {
     </ScrollView>
   );
 }
+function FirstLoginTrustModal({ lang, onContinue }) {
+  const scale = useRef(new Animated.Value(0.88)).current;
+  const opacity = useRef(new Animated.Value(0)).current;
+  const rowOne = useRef(new Animated.Value(0)).current;
+  const rowTwo = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.parallel([
+      Animated.spring(scale, { toValue: 1, speed: 16, bounciness: 7, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 1, duration: 280, useNativeDriver: true }),
+    ]).start();
+    Animated.stagger(180, [
+      Animated.timing(rowOne, { toValue: 1, duration: 360, useNativeDriver: true }),
+      Animated.timing(rowTwo, { toValue: 1, duration: 360, useNativeDriver: true }),
+    ]).start();
+  }, []);
+  const copy = {
+    en: {
+      title: 'Welcome to NearKart!',
+      subtitle: 'Your Neighbourhood. Your Trusted Market.',
+      intro: 'Shop from nearby stores and stay connected with your local sellers.',
+      sellerTitle: 'Know Your Seller',
+      sellerBody: 'Check shop details before placing an order.',
+      orderTitle: 'Stay Updated',
+      orderBody: 'Track your order status on NearKart.',
+      footer: 'Local shops. Real people. Shopping you can trust.',
+      button: "Let's Start Shopping",
+    },
+    hi: {
+      title: 'NearKart में आपका स्वागत है!',
+      subtitle: 'आपका पड़ोस, आपका भरोसेमंद बाज़ार।',
+      intro: 'अपने आस-पास की दुकानों से खरीदारी करें और स्थानीय दुकानदारों से जुड़े रहें।',
+      sellerTitle: 'अपने विक्रेता को जानें',
+      sellerBody: 'ऑर्डर करने से पहले दुकान की जानकारी देखें।',
+      orderTitle: 'हर अपडेट पाएं',
+      orderBody: 'NearKart पर अपने ऑर्डर की स्थिति ट्रैक करें।',
+      footer: 'स्थानीय दुकानें। अपने लोग। भरोसे के साथ खरीदारी।',
+      button: 'खरीदारी शुरू करें',
+    },
+    or: {
+      title: 'NearKart କୁ ସ୍ୱାଗତ!',
+      subtitle: 'ଆପଣଙ୍କ ପଡ଼ୋଶୀ ବଜାର, ଆପଣଙ୍କ ଭରସା।',
+      intro: 'ନିକଟସ୍ଥ ଦୋକାନରୁ କିଣାକିଣି କରନ୍ତୁ ଏବଂ ସ୍ଥାନୀୟ ଦୋକାନୀଙ୍କ ସହ ଯୋଡ଼ି ରୁହନ୍ତୁ।',
+      sellerTitle: 'ବିକ୍ରେତାଙ୍କୁ ଜାଣନ୍ତୁ',
+      sellerBody: 'ଅର୍ଡର କରିବା ପୂର୍ବରୁ ଦୋକାନର ବିବରଣୀ ଦେଖନ୍ତୁ।',
+      orderTitle: 'ଅପଡେଟ୍ ପାଆନ୍ତୁ',
+      orderBody: 'NearKart ରେ ଆପଣଙ୍କ ଅର୍ଡରର ସ୍ଥିତି ଟ୍ରାକ୍ କରନ୍ତୁ।',
+      footer: 'ସ୍ଥାନୀୟ ଦୋକାନ। ପରିଚିତ ଲୋକ। ଭରସାର ସହ କିଣାକିଣି।',
+      button: 'କିଣାକିଣି ଆରମ୍ଭ କରନ୍ତୁ',
+    },
+  };
+  const x = copy[lang] || copy.en;
+  const animatedRow = (v) => ({ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] });
+  return (
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onContinue}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(2,10,25,0.76)', justifyContent: 'center', alignItems: 'center', padding: 22 }}>
+        <Animated.View style={{ width: '100%', maxWidth: 390, backgroundColor: '#102B49', borderColor: '#2B5278', borderWidth: 1, borderRadius: 24, padding: 21, opacity, transform: [{ scale }] }}>
+          <View style={{ alignItems: 'center', marginBottom: 14 }}>
+            <View style={{ width: 62, height: 62, borderRadius: 19, backgroundColor: '#1D4967', alignItems: 'center', justifyContent: 'center', marginBottom: 12 }}>
+              <Ionicons name="shield-checkmark" size={35} color="#55D6B1" />
+            </View>
+            <RNText style={{ color: '#FFFFFF', fontSize: 21, fontWeight: '900', textAlign: 'center' }}>{x.title}</RNText>
+            <RNText style={{ color: '#55D6B1', fontSize: 13, fontWeight: '800', textAlign: 'center', marginTop: 7 }}>{x.subtitle}</RNText>
+            <RNText style={{ color: '#DCE8F5', fontSize: 13, lineHeight: 19, textAlign: 'center', marginTop: 10 }}>{x.intro}</RNText>
+          </View>
+          <Animated.View style={[{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#183B5D', borderRadius: 15, padding: 13, marginTop: 7 }, animatedRow(rowOne)]}>
+            <Ionicons name="storefront-outline" size={25} color="#55D6B1" />
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <RNText style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>{x.sellerTitle}</RNText>
+              <RNText style={{ color: '#C5D5E7', fontSize: 12, lineHeight: 17, marginTop: 3 }}>{x.sellerBody}</RNText>
+            </View>
+          </Animated.View>
+          <Animated.View style={[{ flexDirection: 'row', alignItems: 'center', backgroundColor: '#183B5D', borderRadius: 15, padding: 13, marginTop: 9 }, animatedRow(rowTwo)]}>
+            <Ionicons name="receipt-outline" size={25} color="#55D6B1" />
+            <View style={{ flex: 1, marginLeft: 12 }}>
+              <RNText style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '800' }}>{x.orderTitle}</RNText>
+              <RNText style={{ color: '#C5D5E7', fontSize: 12, lineHeight: 17, marginTop: 3 }}>{x.orderBody}</RNText>
+            </View>
+          </Animated.View>
+          <RNText style={{ color: '#AFC4DA', fontSize: 11, textAlign: 'center', lineHeight: 16, marginTop: 15 }}>{x.footer}</RNText>
+          <TouchableOpacity onPress={onContinue} activeOpacity={0.85} style={{ backgroundColor: '#20B98A', borderRadius: 14, paddingVertical: 14, paddingHorizontal: 12, alignItems: 'center', marginTop: 16 }}>
+            <RNText style={{ color: '#062D25', fontSize: 14, fontWeight: '900', textAlign: 'center' }}>{x.button}</RNText>
+          </TouchableOpacity>
+        </Animated.View>
+      </View>
+    </Modal>
+  );
+}
+
 function AuthScreen({ role, onSession, onClose, initialForgot }) {
   const seller = role === 'seller';
   const [forgot, setForgot] = useState(!!initialForgot);
@@ -7264,6 +7352,7 @@ export default function App() {
   const [lang, setLangState] = useState('en');
   const [showLang, setShowLang] = useState(false); // opened ONLY from Profile -> Language
   const [session, setSession] = useState(null);
+  const [showFirstLoginTrust, setShowFirstLoginTrust] = useState(false);
   const [role, setRole] = useState('buyer');
   const [profile, setProfile] = useState(EMPTY_PROFILE);
   const [loc, setLoc] = useState(null);
@@ -7468,6 +7557,10 @@ export default function App() {
     });
     const seller = (row && row.role === 'seller') || !!wantSeller;
     setRole(seller ? 'seller' : 'buyer');
+    if (!seller && persist) {
+      const seenTrust = await store.get('buyer_first_login_trust_v1');
+      if (!seenTrust) setShowFirstLoginTrust(true);
+    }
     if (seller) await loadMyShop();
     registerPushToken().catch(() => {});
   };
@@ -7779,6 +7872,7 @@ export default function App() {
         ]} />
       )}
       {locOpen && <LocSheet loc={loc} onClose={() => setLocOpen(false)} onSave={saveLoc} />}
+      {showFirstLoginTrust && <FirstLoginTrustModal lang={lang} onContinue={() => { store.set('buyer_first_login_trust_v1', '1'); setShowFirstLoginTrust(false); }} />}
     </SafeAreaView>
   );
 }
