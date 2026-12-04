@@ -99,7 +99,7 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   Animated, View, Text as NativeText, TextInput as RNTextInput, ScrollView, TouchableOpacity, StyleSheet,
-  SafeAreaView, StatusBar, RefreshControl, Modal, Alert: NativeAlert, Vibration, Image,
+  SafeAreaView, StatusBar, RefreshControl, Modal, Alert as NativeAlert, Vibration, Image,
   Linking, Share, Switch, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
