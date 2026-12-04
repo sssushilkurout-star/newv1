@@ -2307,7 +2307,7 @@ function ProductTile({ p, onProduct, popular, saved, onToggleWishlist, cardWidth
     <TouchableOpacity style={[s.pcard, cardWidth ? { width: cardWidth } : null]} onPress={() => onProduct(p)} activeOpacity={0.88}>
       <View style={{ position: 'relative', borderRadius: 14, overflow: 'hidden', backgroundColor: '#f1f5fb' }}>
         <Photo url={p.image_url} name={p.name} size={124} />
-        <TouchableOpacity onPress={(e) => { e.stopPropagation?.(); const url = 'nearkart://product/' + encodeURIComponent(String(p.shop_id)) + '/' + encodeURIComponent(String(p.id)); Share.share({ message: 'Check out ' + p.name + ' on NearKart.\n' + url }); }} style={{ position: 'absolute', top: 7, right: 7, backgroundColor: 'rgba(7,23,47,0.88)', borderRadius: 9, paddingHorizontal: 9, paddingVertical: 6 }}>
+        <TouchableOpacity onPress={(e) => { e.stopPropagation?.(); const url = 'https://sssushilkurout-star.github.io/newv1/?shop=' + encodeURIComponent(String(p.shop_id)) + '&product=' + encodeURIComponent(String(p.id)); Share.share({ message: 'Check out ' + p.name + ' on NearKart.\n' + url }); }} style={{ position: 'absolute', top: 7, right: 7, backgroundColor: 'rgba(7,23,47,0.88)', borderRadius: 9, paddingHorizontal: 9, paddingVertical: 6 }}>
           <RNText style={{ color: '#fff', fontSize: 10, fontWeight: '900' }}>↗ Share</RNText>
         </TouchableOpacity>
         {deal && <View style={{ position: 'absolute', top: 7, left: 7, backgroundColor: '#e94f70', borderRadius: 9, paddingHorizontal: 8, paddingVertical: 5 }}>
@@ -3123,7 +3123,7 @@ function ShopScreen({ shop, focusId, categoryFilter, cart, onBack, onAdd, onCart
                   {hasVariants && <Text style={s.sub}>{p.variants.filter(v => v.active !== false && Number(v.online_qty) > 0).length + ' variants available'}</Text>}
                   {lowS && !hasVariants && <Tag t={'Only ' + qtyLabel(Number(p.online_qty), p.unit) + ' left'} kind="y" />}
                 </View>
-                <TouchableOpacity onPress={() => Share.share({ message: 'Check out ' + p.name + ' on NearKart.\nnearkart://product/' + encodeURIComponent(String(p.shop_id || shop.id)) + '/' + encodeURIComponent(String(p.id)) })} hitSlop={8}
+                <TouchableOpacity onPress={() => Share.share({ message: 'Check out ' + p.name + ' on NearKart.\nhttps://sssushilkurout-star.github.io/newv1/?shop=' + encodeURIComponent(String(p.shop_id || shop.id)) + '&product=' + encodeURIComponent(String(p.id)) })} hitSlop={8}
                   style={{ width: 38, height: 36, alignItems: 'center', justifyContent: 'center' }}>
                   <RNText style={{ fontSize: 17, color: '#72e4f3', fontWeight: '900' }}>↗</RNText>
                 </TouchableOpacity>
