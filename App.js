@@ -7119,11 +7119,11 @@ function NearKartSplash() {
 // ======================================================================
 const EMPTY_PROFILE = { name: '', phone: '', address: '', pincode: '' };
 
-// Full-screen animated NearKart brand splash. The native blue launch screen
-// is dismissed first, then the logo and tagline animate before Home is shown.
+// Full-screen animated wordmark. The native blue launch screen stays visible
+// while app data loads; then the wordmark and tagline animate before Home.
 function StartupBrandSplash({ onFinish, start }) {
-  const logoOpacity = useRef(new Animated.Value(0)).current;
-  const logoScale = useRef(new Animated.Value(0.78)).current;
+  const titleOpacity = useRef(new Animated.Value(0)).current;
+  const titleScale = useRef(new Animated.Value(0.88)).current;
   const taglineOpacity = useRef(new Animated.Value(0)).current;
   const taglineY = useRef(new Animated.Value(12)).current;
   const finishRef = useRef(onFinish);
@@ -7139,22 +7139,22 @@ function StartupBrandSplash({ onFinish, start }) {
       if (cancelled) return;
       animation = Animated.sequence([
         Animated.parallel([
-          Animated.timing(logoOpacity, {
-            toValue: 1, duration: 650, useNativeDriver: true,
+          Animated.timing(titleOpacity, {
+            toValue: 1, duration: 700, useNativeDriver: true,
           }),
-          Animated.spring(logoScale, {
-            toValue: 1, speed: 1.15, bounciness: 7, useNativeDriver: true,
+          Animated.spring(titleScale, {
+            toValue: 1, speed: 1.1, bounciness: 5, useNativeDriver: true,
           }),
         ]),
         Animated.parallel([
           Animated.timing(taglineOpacity, {
-            toValue: 1, duration: 550, useNativeDriver: true,
+            toValue: 1, duration: 600, useNativeDriver: true,
           }),
           Animated.timing(taglineY, {
-            toValue: 0, duration: 550, useNativeDriver: true,
+            toValue: 0, duration: 600, useNativeDriver: true,
           }),
         ]),
-        Animated.delay(850),
+        Animated.delay(900),
       ]);
       animation.start(({ finished: completed }) => {
         if (completed && !cancelled && !finished) {
@@ -7167,7 +7167,7 @@ function StartupBrandSplash({ onFinish, start }) {
       cancelled = true;
       if (animation) animation.stop();
     };
-  }, [start, logoOpacity, logoScale, taglineOpacity, taglineY]);
+  }, [start, titleOpacity, titleScale, taglineOpacity, taglineY]);
 
   return (
     <View style={{
@@ -7177,27 +7177,21 @@ function StartupBrandSplash({ onFinish, start }) {
       <StatusBar hidden />
       <Animated.View style={{
         alignItems: 'center',
-        opacity: logoOpacity,
-        transform: [{ scale: logoScale }],
+        opacity: titleOpacity,
+        transform: [{ scale: titleScale }],
       }}>
-        <View style={{
-          width: 92, height: 92, borderRadius: 28,
-          alignItems: 'center', justifyContent: 'center',
-          backgroundColor: 'rgba(255,255,255,0.12)',
-          borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)',
-          marginBottom: 22,
-        }}>
-          <Ionicons name="bag-handle-outline" size={48} color="#ffffff" />
-        </View>
         <NativeText style={{
-          color: '#ffffff', fontSize: 42, fontWeight: '800',
-          letterSpacing: -1.4,
+          color: '#ffffff', fontSize: 46, fontWeight: '800',
+          letterSpacing: -1.5,
+          textShadowColor: 'rgba(0,0,0,0.22)',
+          textShadowOffset: { width: 0, height: 3 },
+          textShadowRadius: 10,
         }}>
-          Near<NativeText style={{ color: '#75f0c4' }}>Kart</NativeText>
+          NearKart
         </NativeText>
       </Animated.View>
       <Animated.View style={{
-        marginTop: 16, opacity: taglineOpacity,
+        marginTop: 18, opacity: taglineOpacity,
         transform: [{ translateY: taglineY }],
       }}>
         <NativeText style={{
