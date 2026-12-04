@@ -2499,7 +2499,7 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
   const categoryDeals = !filtering ? CATS.filter((cat) => !selectedCategory || String(cat.k).toLowerCase() === String(selectedCategory).toLowerCase()).map((cat) => ({
     category: cat.k,
     products: eligibleProducts
-      .filter((p) => String(normalizeCategoryName(p.category)).toLowerCase() === String(cat.k).toLowerCase() && nearbyShopIds.has(String(p.shop_id)) && inStock(p) && isProductDealLive(p))
+      .filter((p) => String(normalizeCategoryName(p.category)).toLowerCase() === String(cat.k).toLowerCase() && nearbyShopIds.has(String(p.shop_id)) && inStock(p) && isProductDealLive(p) && !visibleRecentProducts.some((recent) => String(recent.id) === String(p.id)))
       .sort((a, b) => productDiscountPercent(b) - productDiscountPercent(a))
       .slice(0, 4),
   })).filter((x) => x.products.length > 0) : [];
@@ -2687,7 +2687,7 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
         {!filtering && categoryDeals.map((group) => (
           <View key={'category-deals-' + group.category} style={{ marginTop: 16 }}>
             <View style={s.rowB}>
-              <Text style={s.h}>Best Deals in {String(group.category).toLowerCase().replace(/\\b\\w/g, (ch) => ch.toUpperCase())}</Text>
+              <Text style={s.h}>Best Deals in {String(group.category).toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase())}</Text>
               <TouchableOpacity onPress={() => onCat(group.category)}><Text style={s.link}>Explore →</Text></TouchableOpacity>
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
