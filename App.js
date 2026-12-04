@@ -99,10 +99,18 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   Animated, View, Text as NativeText, TextInput as RNTextInput, ScrollView, TouchableOpacity, StyleSheet,
-  SafeAreaView, StatusBar, RefreshControl, Modal, Alert, Vibration, Image,
+  SafeAreaView, StatusBar, RefreshControl, Modal, Alert: NativeAlert, Vibration, Image,
   Linking, Share, Switch, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+let APP_DIALOG_HANDLER = null;
+const Alert = {
+  alert: (...args) => {
+    if (APP_DIALOG_HANDLER) APP_DIALOG_HANDLER(...args);
+    else NativeAlert.alert(...args);
+  },
+};
+
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import * as SplashScreen from 'expo-splash-screen';
@@ -7313,6 +7321,57 @@ function StartupBrandSplash({ onFinish, start }) {
   );
 }
 
+function ProfessionalDialog({ dialog, onClose }) {
+  const scale = useRef(new Animated.Value(0.92)).current;
+  const opacity = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!dialog) return;
+    scale.setValue(0.92);
+    opacity.setValue(0);
+    Animated.parallel([
+      Animated.spring(scale, { toValue: 1, speed: 18, bounciness: 5, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 1, duration: 190, useNativeDriver: true }),
+    ]).start();
+  }, [dialog]);
+  if (!dialog) return null;
+  const title = String(dialog.title || 'NearKart');
+  const message = String(dialog.message || '');
+  const lower = title.toLowerCase();
+  const danger = /delete|remove|reject|cancel|deactivate|permanent|failed|error/i.test(lower);
+  const success = /success|added|saved|complete|verified/i.test(lower);
+  const icon = danger ? 'alert-circle' : success ? 'checkmark-circle' : /permission|camera|photo|gallery/i.test(lower) ? 'shield-checkmark' : 'information-circle';
+  const accent = danger ? '#FF7185' : success ? '#55D6B1' : '#4CCFE3';
+  const buttons = Array.isArray(dialog.buttons) && dialog.buttons.length ? dialog.buttons : [{ text: 'OK', style: 'default' }];
+  const ordered = buttons.length > 2 ? buttons : buttons.slice().reverse();
+  const run = (button) => {
+    onClose();
+    if (button && typeof button.onPress === 'function') setTimeout(() => button.onPress(), 80);
+  };
+  return (
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: 'rgba(2,9,22,0.78)', justifyContent: 'center', alignItems: 'center', padding: 24 }}>
+        <Animated.View style={{ width: '100%', maxWidth: 390, backgroundColor: '#102B49', borderRadius: 23, borderWidth: 1, borderColor: '#315579', padding: 21, opacity, transform: [{ scale }], shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 24, shadowOffset: { width: 0, height: 12 }, elevation: 18 }}>
+          <View style={{ width: 52, height: 52, borderRadius: 17, backgroundColor: '#1A4563', alignItems: 'center', justifyContent: 'center', marginBottom: 15 }}>
+            <Ionicons name={icon} size={29} color={accent} />
+          </View>
+          <RNText style={{ color: '#FFFFFF', fontSize: 19, fontWeight: '900', lineHeight: 25 }}>{title}</RNText>
+          {!!message && <RNText style={{ color: '#C6D6E8', fontSize: 14, lineHeight: 21, marginTop: 9 }}>{message}</RNText>}
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', marginTop: 23, gap: 9 }}>
+            {ordered.map((button, index) => {
+              const destructive = button.style === 'destructive';
+              const cancel = button.style === 'cancel';
+              return <TouchableOpacity key={String(button.text || index)} activeOpacity={0.84} onPress={() => run(button)}
+                style={{ minWidth: 88, paddingHorizontal: 15, paddingVertical: 11, borderRadius: 12, alignItems: 'center', backgroundColor: cancel ? '#183B5D' : destructive ? '#A93650' : '#20B98A', borderWidth: cancel ? 1 : 0, borderColor: '#426787' }}>
+                <RNText style={{ color: cancel ? '#D7E5F3' : '#062D25', fontSize: 13, fontWeight: '900' }}>{button.text || 'OK'}</RNText>
+              </TouchableOpacity>;
+            })}
+          </View>
+        </Animated.View>
+      </View>
+    </Modal>
+  );
+}
+
 export default function App() {
   const [productCategories, setProductCategories] = useState([]);
   const [homeCategories, setHomeCategories] = useState([]);
@@ -7353,6 +7412,7 @@ export default function App() {
   const [showLang, setShowLang] = useState(false); // opened ONLY from Profile -> Language
   const [session, setSession] = useState(null);
   const [showFirstLoginTrust, setShowFirstLoginTrust] = useState(false);
+  const [appDialog, setAppDialog] = useState(null);
   const [role, setRole] = useState('buyer');
   const [profile, setProfile] = useState(EMPTY_PROFILE);
   const [loc, setLoc] = useState(null);
@@ -7381,6 +7441,13 @@ export default function App() {
   const [wishlist, setWishlist] = useState([]);
   const [recentProducts, setRecentProducts] = useState([]);
   const [savedListsReady, setSavedListsReady] = useState(false);
+
+  useEffect(() => {
+    APP_DIALOG_HANDLER = (title, message, buttons, options) => {
+      setAppDialog({ title: title || 'NearKart', message: message || '', buttons: Array.isArray(buttons) ? buttons : [], options: options || {} });
+    };
+    return () => { APP_DIALOG_HANDLER = null; };
+  }, []);
 
   const profKey = useRef('id');
   const lastUrl = useRef('');
@@ -7873,6 +7940,7 @@ export default function App() {
       )}
       {locOpen && <LocSheet loc={loc} onClose={() => setLocOpen(false)} onSave={saveLoc} />}
       {showFirstLoginTrust && <FirstLoginTrustModal lang={lang} onContinue={() => { store.set('buyer_first_login_trust_v1', '1'); setShowFirstLoginTrust(false); }} />}
+      <ProfessionalDialog dialog={appDialog} onClose={() => setAppDialog(null)} />
     </SafeAreaView>
   );
 }
