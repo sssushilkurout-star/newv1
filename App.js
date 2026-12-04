@@ -7342,7 +7342,7 @@ function ProfessionalDialog({ dialog, onClose }) {
   const icon = danger ? 'alert-circle' : success ? 'checkmark-circle' : /permission|camera|photo|gallery/i.test(lower) ? 'shield-checkmark' : 'information-circle';
   const accent = danger ? '#FF7185' : success ? '#55D6B1' : '#4CCFE3';
   const buttons = Array.isArray(dialog.buttons) && dialog.buttons.length ? dialog.buttons : [{ text: 'OK', style: 'default' }];
-  const ordered = buttons.length > 2 ? buttons : buttons.slice().reverse();
+  const ordered = buttons;
   const run = (button) => {
     onClose();
     if (button && typeof button.onPress === 'function') setTimeout(() => button.onPress(), 80);
