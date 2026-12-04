@@ -2518,6 +2518,18 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
     ]).start();
   }, [cur]);
 
+  // Lightweight native-driver entrance for the buyer home screen.
+  const screenOpacity = useRef(new Animated.Value(0)).current;
+  const screenTranslateY = useRef(new Animated.Value(12)).current;
+  useEffect(() => {
+    const entrance = Animated.parallel([
+      Animated.timing(screenOpacity, { toValue: 1, duration: 260, useNativeDriver: true }),
+      Animated.timing(screenTranslateY, { toValue: 0, duration: 320, useNativeDriver: true }),
+    ]);
+    entrance.start();
+    return () => entrance.stop();
+  }, [screenOpacity, screenTranslateY]);
+
   const ql = q.trim().toLowerCase();
   const selectedCategory = activeCategoryTab === 'For You' ? null : activeCategoryTab;
   const visibleRecentProducts = selectedCategory
@@ -2618,6 +2630,7 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
   const noShops = !loading && !err && fShops.length === 0;
   const noAny = ql ? noShops && fProds.length === 0 && mCats.length === 0 : noShops;
   return (
+    <Animated.View style={{ flex: 1, opacity: screenOpacity, transform: [{ translateY: screenTranslateY }] }}>
     <ScrollView refreshControl={<RefreshControl refreshing={loading} onRefresh={onReload} />} keyboardShouldPersistTaps="handled">
       <View style={[s.head, { paddingBottom: 22, overflow: 'hidden' }]}>
         <Animated.View pointerEvents="none" style={{
@@ -2807,6 +2820,7 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
       </View>
       <View style={{ height: 20 }} />
     </ScrollView>
+    </Animated.View>
   );
 }
 
