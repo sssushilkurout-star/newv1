@@ -2417,6 +2417,11 @@ function ProductTile({ p, onProduct, popular, saved, onToggleWishlist, cardWidth
   useEffect(() => { setImageBad(false); }, [p.image_url]);
   useEffect(() => { setJustAdded(false); }, [p.id]);
   useEffect(() => {
+    if (!justAdded) return;
+    const timer = setTimeout(() => setJustAdded(false), 750);
+    return () => clearTimeout(timer);
+  }, [justAdded]);
+  useEffect(() => {
     if (!saved) return;
     Animated.sequence([
       Animated.spring(heartScale, { toValue: 1.35, speed: 28, bounciness: 8, useNativeDriver: true }),
