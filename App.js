@@ -3,8 +3,8 @@
  * Single-file Expo / React Native app (Supabase backend, RPC based, RLS safe)
  *
  * INSTALL (once):
- *   npx expo install @react-native-async-storage/async-storage expo-location expo-image-picker
- *   npx expo install expo-crypto expo-linking expo-notifications expo-device
+ *   npx expo install @react-native-async-storage/async-storage expo-location expo-image-picker expo-image-manipulator
+ *   npx expo install expo-crypto expo-linking expo-notifications expo-device expo-print expo-sharing expo-splash-screen
  *   (expo-image-picker is needed for shop photo, product photo and QR upload)
  *   (expo-crypto + expo-linking are needed for Forgot Password, expo-notifications + expo-device for push)
  *
@@ -85,8 +85,8 @@
  *     select order_id, rating, comment from shop_reviews where user_id = auth.uid()) r), '[]'::json);
  * $$;
  *
- * grant execute on function update_my_shop_photo(uuid, text) to authenticated;
- * grant execute on function update_my_shop_categories(uuid, text) to authenticated;
+ * grant execute on function update_my_shop_photo(text, text) to authenticated;
+ * grant execute on function update_my_shop_categories(text, text) to authenticated;
  * grant execute on function submit_review(uuid, int, text) to authenticated;
  * grant execute on function get_shop_reviews(uuid) to anon, authenticated;
  * grant execute on function get_my_reviews() to authenticated;
@@ -222,6 +222,7 @@ let Loc = null;
 try { Loc = require('expo-location'); } catch (e) { Loc = null; }
 let Pick = null;
 try { Pick = require('expo-image-picker'); } catch (e) { Pick = null; }
+const ImagePicker = Pick;
 let ImgManip = null;
 try { ImgManip = require('expo-image-manipulator'); } catch (e) { ImgManip = null; }
 let ExLink = null;
@@ -6132,7 +6133,7 @@ function SellerDeals({ shop, setShop, onBack }) {
   useEffect(() => { loadOffers(); }, [shop.id]);
   const save = async () => {
     if (!offer.trim()) { setMsg('Offer title enter karo.'); return; }
-    if (!offerEndDate || !/^\\d{4}-\\d{2}-\\d{2}$/.test(offerEndDate)) { setMsg('Valid end date YYYY-MM-DD enter karo.'); return; }
+    if (!offerEndDate || !/^\d{4}-\d{2}-\d{2}$/.test(offerEndDate)) { setMsg('Valid end date YYYY-MM-DD enter karo.'); return; }
     setBusy(true); setMsg('');
     try {
       await api('/rest/v1/offers', { method: 'POST', body: { shop_id: shop.id, title: offer.trim(), description: offer.trim(), end_at: new Date(offerEndDate + 'T23:59:59').toISOString(), is_active: true, approval_status: 'pending' }});
@@ -7524,12 +7525,13 @@ export default function App() {
 
   // Open an exact shop/product when a NearKart product link is opened from another app.
   useEffect(() => {
+    if (!ExLink || typeof ExLink.getInitialURL !== 'function') return undefined;
     const handleSharedUrl = (url) => {
       const match = String(url || '').match(/^nearkart:\/\/product\/([^/?#]+)\/([^/?#]+)/i);
       if (match) setSharedProductRoute({ shopId: decodeURIComponent(match[1]), productId: decodeURIComponent(match[2]) });
     };
     ExLink.getInitialURL().then(handleSharedUrl).catch(() => {});
-    const sub = ExLink.addEventListener('url', (event) => handleSharedUrl(event && event.url));
+    const sub = typeof ExLink.addEventListener === 'function' ? ExLink.addEventListener('url', (event) => handleSharedUrl(event && event.url)) : null;
     return () => { if (sub && sub.remove) sub.remove(); };
   }, []);
 
@@ -7746,7 +7748,7 @@ export default function App() {
 
   // ---------- password reset deep link ----------
   useEffect(() => {
-    if (!ExLink) return undefined;
+    if (!ExLink || typeof ExLink.getInitialURL !== 'function') return undefined;
     const handle = async (url) => {
       if (!url || url.indexOf('reset-password') < 0 || lastUrl.current === url) return;
       lastUrl.current = url;
@@ -7775,7 +7777,7 @@ export default function App() {
       } catch (e) { Alert.alert('Password reset', authErrMsg(e)); }
     };
     ExLink.getInitialURL().then(handle).catch(() => {});
-    const sub = ExLink.addEventListener('url', (ev) => handle(ev && ev.url));
+    const sub = typeof ExLink.addEventListener === 'function' ? ExLink.addEventListener('url', (ev) => handle(ev && ev.url)) : null;
     return () => { if (sub && sub.remove) sub.remove(); };
   }, []);
 
