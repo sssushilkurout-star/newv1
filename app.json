@@ -14,13 +14,13 @@
       "backgroundColor": "#073DBB"
     },
     "plugins": [
+      "./plugins/withNearKartNotificationLargeIcon",
       [
         "expo-notifications",
         {
           "sounds": [
             "./nearkart_notification.mp3"
           ],
-          "largeIcon": "./nearkart-icon.png",
           "color": "#0645C0"
         }
       ]
