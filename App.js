@@ -2400,10 +2400,53 @@ function ShopMini({ x, onPress, popular }) {
 function ProductTile({ p, onProduct, popular, saved, onToggleWishlist, cardWidth, onQuickAdd }) {
   const out = !inStock(p), deal = isProductDealLive(p), pct = productDiscountPercent(p), original = Number(p.original_price || 0);
   const [imageBad, setImageBad] = useState(false);
+  const [justAdded, setJustAdded] = useState(false);
+  const cardOpacity = useRef(new Animated.Value(0)).current;
+  const cardY = useRef(new Animated.Value(10)).current;
+  const pressScale = useRef(new Animated.Value(1)).current;
+  const heartScale = useRef(new Animated.Value(1)).current;
+  const addScale = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    const entrance = Animated.parallel([
+      Animated.timing(cardOpacity, { toValue: 1, duration: 260, useNativeDriver: true }),
+      Animated.timing(cardY, { toValue: 0, duration: 320, useNativeDriver: true }),
+    ]);
+    entrance.start();
+    return () => entrance.stop();
+  }, [cardOpacity, cardY]);
   useEffect(() => { setImageBad(false); }, [p.image_url]);
+  useEffect(() => { setJustAdded(false); }, [p.id]);
+  useEffect(() => {
+    if (!saved) return;
+    Animated.sequence([
+      Animated.spring(heartScale, { toValue: 1.35, speed: 28, bounciness: 8, useNativeDriver: true }),
+      Animated.spring(heartScale, { toValue: 1, speed: 24, bounciness: 5, useNativeDriver: true }),
+    ]).start();
+  }, [saved, heartScale]);
   const rating = Number(p.rating || p.average_rating || 0);
+  const tapWishlist = () => {
+    Animated.sequence([
+      Animated.spring(heartScale, { toValue: 1.35, speed: 28, bounciness: 8, useNativeDriver: true }),
+      Animated.spring(heartScale, { toValue: 1, speed: 24, bounciness: 5, useNativeDriver: true }),
+    ]).start();
+    onToggleWishlist && onToggleWishlist(p);
+  };
+  const quickAdd = () => {
+    if (justAdded) return;
+    onQuickAdd && onQuickAdd(p);
+    setJustAdded(true);
+    Animated.sequence([
+      Animated.spring(addScale, { toValue: 1.12, speed: 30, bounciness: 7, useNativeDriver: true }),
+      Animated.spring(addScale, { toValue: 1, speed: 25, bounciness: 4, useNativeDriver: true }),
+    ]).start();
+  };
   return (
-    <TouchableOpacity style={[s.pcard, cardWidth ? { width: cardWidth } : null]} onPress={() => onProduct(p)} activeOpacity={0.88}>
+    <Animated.View style={{ width: cardWidth || undefined, opacity: cardOpacity, transform: [{ translateY: cardY }] }}>
+    <Animated.View style={{ transform: [{ scale: pressScale }] }}>
+    <TouchableOpacity style={[s.pcard, cardWidth ? { width: cardWidth } : null]} onPress={() => onProduct(p)}
+      onPressIn={() => Animated.spring(pressScale, { toValue: 0.97, speed: 35, bounciness: 3, useNativeDriver: true }).start()}
+      onPressOut={() => Animated.spring(pressScale, { toValue: 1, speed: 28, bounciness: 4, useNativeDriver: true }).start()}
+      activeOpacity={1}>
       <View style={{ position: 'relative', width: '100%', aspectRatio: 1.15, borderRadius: 14, overflow: 'hidden', backgroundColor: '#f1f5fb' }}>
         {p.image_url && !imageBad ? <Image source={{ uri: p.image_url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" onError={() => setImageBad(true)} /> :
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><RNText style={{ color: BLUE, fontWeight: '800' }}>{(p.name || '?')[0]}</RNText></View>}
@@ -2417,9 +2460,11 @@ function ProductTile({ p, onProduct, popular, saved, onToggleWishlist, cardWidth
         {popular && <View style={{ position: 'absolute', bottom: 7, left: 7, backgroundColor: '#ffe6a8', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4 }}>
           <RNText style={{ color: '#63420b', fontSize: 9, fontWeight: '900' }}>★ POPULAR</RNText>
         </View>}
-        {!!onToggleWishlist && <TouchableOpacity onPress={(e) => { e.stopPropagation?.(); onToggleWishlist(p); }} hitSlop={8}
+        {!!onToggleWishlist && <TouchableOpacity onPress={(e) => { e.stopPropagation?.(); tapWishlist(); }} hitSlop={8}
           style={{ position: 'absolute', top: 8, right: 8, width: 32, height: 32, borderRadius: 16, backgroundColor: '#ffffffee', alignItems: 'center', justifyContent: 'center' }}>
-          <RNText style={{ color: saved ? '#e83e62' : '#667085', fontSize: 19, fontWeight: '900' }}>{saved ? '♥' : '♡'}</RNText>
+          <Animated.View style={{ transform: [{ scale: heartScale }] }}>
+            <RNText style={{ color: saved ? '#e83e62' : '#667085', fontSize: 19, fontWeight: '900' }}>{saved ? '♥' : '♡'}</RNText>
+          </Animated.View>
         </TouchableOpacity>}
       </View>
       <RNText style={[s.shopN, { marginTop: 9, fontSize: 14, minHeight: 36 }]} numberOfLines={2}>{p.name}</RNText>
@@ -2433,12 +2478,16 @@ function ProductTile({ p, onProduct, popular, saved, onToggleWishlist, cardWidth
           <RNText style={[s.price, { fontSize: 16 }]}>{p.variant_min_price != null ? 'From ' : ''}{money(p.variant_min_price != null ? p.variant_min_price : p.price)}<RNText style={{ color: '#9eacc0', fontSize: 12, fontWeight: '500' }}>/{unitLabel(p.unit)}</RNText></RNText>
           {deal && original > Number(p.price) && <RNText style={{ color: MUTE, fontSize: 11, textDecorationLine: 'line-through' }}>{money(original)}</RNText>}
         </View>
-        {out ? <Tag t="Out of stock" kind="r" sm /> : !!onQuickAdd && <TouchableOpacity onPress={(e) => { e.stopPropagation?.(); onQuickAdd(p); }}
-          style={{ backgroundColor: '#20b982', borderRadius: 9, paddingHorizontal: 12, paddingVertical: 7 }}>
-          <RNText style={{ color: '#fff', fontWeight: '900', fontSize: 13 }}>+ Add</RNText>
-        </TouchableOpacity>}
+        {out ? <Tag t="Out of stock" kind="r" sm /> : !!onQuickAdd && <Animated.View style={{ transform: [{ scale: addScale }] }}>
+          <TouchableOpacity onPress={(e) => { e.stopPropagation?.(); quickAdd(); }}
+            style={{ backgroundColor: justAdded ? GREEN : '#20b982', borderRadius: 9, paddingHorizontal: 12, paddingVertical: 7 }}>
+            <RNText style={{ color: '#fff', fontWeight: '900', fontSize: 13 }}>{justAdded ? '✓ Added' : '+ Add'}</RNText>
+          </TouchableOpacity>
+        </Animated.View>}
       </View>
     </TouchableOpacity>
+    </Animated.View>
+    </Animated.View>
   );
 }
 function BuyerSavedProducts({ title, items, onBack, onProduct, wishlistIds, onToggleWishlist }) {
