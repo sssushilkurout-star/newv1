@@ -7,6 +7,7 @@ on:
     branches:
       - main
       - feature/buyer-category-deals-share
+      - delivery-partner-feature
 
 permissions:
   contents: read
