@@ -2447,57 +2447,62 @@ function ProductTile({ p, onProduct, popular, saved, onToggleWishlist, cardWidth
     onQuickAdd && onQuickAdd(p);
     setJustAdded(true);
     Animated.sequence([
-      Animated.spring(addScale, { toValue: 1.12, speed: 30, bounciness: 7, useNativeDriver: true }),
+      Animated.spring(addScale, { toValue: 1.04, speed: 30, bounciness: 7, useNativeDriver: true }),
       Animated.spring(addScale, { toValue: 1, speed: 25, bounciness: 4, useNativeDriver: true }),
     ]).start();
   };
   return (
-    <Animated.View style={{ width: cardWidth || undefined, opacity: cardOpacity, transform: [{ translateY: cardY }] }}>
-    <Animated.View style={{ transform: [{ scale: pressScale }] }}>
-    <TouchableOpacity style={[s.pcard, cardWidth ? { width: cardWidth } : null]} onPress={() => onProduct(p)}
-      onPressIn={() => Animated.spring(pressScale, { toValue: 0.97, speed: 35, bounciness: 3, useNativeDriver: true }).start()}
-      onPressOut={() => Animated.spring(pressScale, { toValue: 1, speed: 28, bounciness: 4, useNativeDriver: true }).start()}
-      activeOpacity={1}>
-      <View style={{ position: 'relative', width: '100%', aspectRatio: 1.15, borderRadius: 14, overflow: 'hidden', backgroundColor: '#f1f5fb' }}>
-        {p.image_url && !imageBad ? <Image source={{ uri: p.image_url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" onError={() => setImageBad(true)} /> :
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><RNText style={{ color: BLUE, fontWeight: '800' }}>{(p.name || '?')[0]}</RNText></View>}
-        <TouchableOpacity onPress={(e) => { e.stopPropagation?.(); const url = 'https://sssushilkurout-star.github.io/newv1/?shop=' + encodeURIComponent(String(p.shop_id)) + '&product=' + encodeURIComponent(String(p.id)); Share.share({ message: 'Check out ' + p.name + ' on NearKart.\n' + url }); }}
-          style={{ position: 'absolute', top: 8, right: 48, width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(7,23,47,0.88)', alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="share-social-outline" size={17} color="#fff" />
+    <Animated.View style={{ width: cardWidth || '48.5%', opacity: cardOpacity, transform: [{ translateY: cardY }] }}>
+      <Animated.View style={{ transform: [{ scale: pressScale }] }}>
+        <TouchableOpacity style={[s.pcard, { width: '100%' }]} onPress={() => onProduct(p)}
+          onPressIn={() => Animated.spring(pressScale, { toValue: 0.98, speed: 35, bounciness: 3, useNativeDriver: true }).start()}
+          onPressOut={() => Animated.spring(pressScale, { toValue: 1, speed: 28, bounciness: 4, useNativeDriver: true }).start()}
+          activeOpacity={1}>
+          <View style={{ position: 'relative', width: '100%', aspectRatio: 1, borderRadius: 13, overflow: 'hidden', backgroundColor: '#f1f5fb' }}>
+            {p.image_url && !imageBad ? <Image source={{ uri: p.image_url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" onError={() => setImageBad(true)} /> :
+              <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><RNText style={{ color: BLUE, fontWeight: '800' }}>{(p.name || '?')[0]}</RNText></View>}
+            {deal && <View style={{ position: 'absolute', top: 7, left: 7, backgroundColor: '#16a875', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4 }}>
+              <RNText style={{ color: '#fff', fontSize: 10, fontWeight: '900' }}>{pct}% OFF</RNText>
+            </View>}
+            <TouchableOpacity onPress={(e) => { e.stopPropagation?.(); const url = 'https://sssushilkurout-star.github.io/newv1/?shop=' + encodeURIComponent(String(p.shop_id)) + '&product=' + encodeURIComponent(String(p.id)); Share.share({ message: 'Check out ' + p.name + ' on NearKart.\n' + url }); }}
+              style={{ position: 'absolute', bottom: 7, left: 7, width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(7,23,47,0.88)', alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="share-social-outline" size={16} color="#fff" />
+            </TouchableOpacity>
+            {popular && <View style={{ position: 'absolute', bottom: 7, left: 43, backgroundColor: '#ffe6a8', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4 }}>
+              <RNText style={{ color: '#63420b', fontSize: 9, fontWeight: '900' }}>★ POPULAR</RNText>
+            </View>}
+            {!!onToggleWishlist && <TouchableOpacity onPress={(e) => { e.stopPropagation?.(); tapWishlist(); }} hitSlop={8}
+              style={{ position: 'absolute', top: 7, right: 7, width: 32, height: 32, borderRadius: 16, backgroundColor: '#ffffffee', alignItems: 'center', justifyContent: 'center' }}>
+              <Animated.View style={{ transform: [{ scale: heartScale }] }}>
+                <RNText style={{ color: saved ? '#e83e62' : '#667085', fontSize: 19, fontWeight: '900' }}>{saved ? '♥' : '♡'}</RNText>
+              </Animated.View>
+            </TouchableOpacity>}
+          </View>
+          <RNText style={[s.shopN, { marginTop: 10, fontSize: 14, minHeight: 36 }]} numberOfLines={2}>{p.name}</RNText>
+          {!!String(p.brand_name || '').trim() && <RNText style={[s.sub, { marginTop: 3, color: '#a9b8cc', fontWeight: '600' }]} numberOfLines={1}>{p.brand_name}</RNText>}
+          {!!String(p.shops && p.shops.name || '').trim() && <RNText style={[s.sub, { marginTop: 2 }]} numberOfLines={1}>{p.shops.name}</RNText>}
+          {rating > 0 && <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 7 }}>
+            <RNText style={{ color: '#f6c453', fontSize: 13 }}>★</RNText>
+            <RNText style={[s.sub, { marginLeft: 4 }]}>{rating.toFixed(1)}</RNText>
+          </View>}
+          <View style={{ marginTop: 9 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'nowrap' }}>
+              <RNText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}
+                style={{ color: '#f4f7ff', fontSize: 17, fontWeight: '900', flexShrink: 1 }}>
+                {p.variant_min_price != null ? 'From ' : ''}{money(p.variant_min_price != null ? p.variant_min_price : p.price)}
+                <RNText style={{ color: '#a9b8cc', fontSize: 11, fontWeight: '600' }}>/{unitLabel(p.unit)}</RNText>
+              </RNText>
+              {deal && original > Number(p.price) && <RNText style={{ color: MUTE, fontSize: 11, textDecorationLine: 'line-through', marginLeft: 7 }}>{money(original)}</RNText>}
+            </View>
+            {out ? <View style={{ marginTop: 9 }}><Tag t="Out of stock" kind="r" sm /></View> : !!onQuickAdd && <Animated.View style={{ transform: [{ scale: addScale }], marginTop: 10 }}>
+              <TouchableOpacity onPress={(e) => { e.stopPropagation?.(); quickAdd(); }}
+                style={{ backgroundColor: justAdded ? GREEN : '#20b982', borderRadius: 10, height: 40, width: '100%', alignItems: 'center', justifyContent: 'center' }}>
+                <RNText style={{ color: '#fff', fontWeight: '900', fontSize: 13 }}>{justAdded ? '✓ Added' : '+ Add'}</RNText>
+              </TouchableOpacity>
+            </Animated.View>}
+          </View>
         </TouchableOpacity>
-        {deal && <View style={{ position: 'absolute', top: 8, left: 8, backgroundColor: '#d94b62', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4 }}>
-          <RNText style={{ color: '#fff', fontSize: 10, fontWeight: '900' }}>{pct}% OFF</RNText>
-        </View>}
-        {popular && <View style={{ position: 'absolute', bottom: 7, left: 7, backgroundColor: '#ffe6a8', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4 }}>
-          <RNText style={{ color: '#63420b', fontSize: 9, fontWeight: '900' }}>★ POPULAR</RNText>
-        </View>}
-        {!!onToggleWishlist && <TouchableOpacity onPress={(e) => { e.stopPropagation?.(); tapWishlist(); }} hitSlop={8}
-          style={{ position: 'absolute', top: 8, right: 8, width: 32, height: 32, borderRadius: 16, backgroundColor: '#ffffffee', alignItems: 'center', justifyContent: 'center' }}>
-          <Animated.View style={{ transform: [{ scale: heartScale }] }}>
-            <RNText style={{ color: saved ? '#e83e62' : '#667085', fontSize: 19, fontWeight: '900' }}>{saved ? '♥' : '♡'}</RNText>
-          </Animated.View>
-        </TouchableOpacity>}
-      </View>
-      <RNText style={[s.shopN, { marginTop: 9, fontSize: 14, minHeight: 36 }]} numberOfLines={2}>{p.name}</RNText>
-      <RNText style={[s.sub, { height: 18, color: p.brand_name ? '#a9a0cf' : 'transparent', fontWeight: '600' }]} numberOfLines={1}>{p.brand_name || '—'}</RNText>
-      <RNText style={[s.sub, { height: 17 }]} numberOfLines={1}>{p.shops ? p.shops.name : ' '}</RNText>
-      <View style={{ height: 17, marginTop: 2, flexDirection: 'row', alignItems: 'center' }}>
-        {rating > 0 ? <><RNText style={{ color: '#f6c453', fontSize: 12 }}>★</RNText><RNText style={[s.sub, { marginLeft: 4 }]}>{rating.toFixed(1)}</RNText></> : <RNText style={s.sub}>No ratings yet</RNText>}
-      </View>
-      <View style={[s.rowB, { marginTop: 5, alignItems: 'center' }]}>
-        <View style={{ flex: 1 }}>
-          <RNText style={[s.price, { fontSize: 16 }]}>{p.variant_min_price != null ? 'From ' : ''}{money(p.variant_min_price != null ? p.variant_min_price : p.price)}<RNText style={{ color: '#9eacc0', fontSize: 12, fontWeight: '500' }}>/{unitLabel(p.unit)}</RNText></RNText>
-          {deal && original > Number(p.price) && <RNText style={{ color: MUTE, fontSize: 11, textDecorationLine: 'line-through' }}>{money(original)}</RNText>}
-        </View>
-        {out ? <Tag t="Out of stock" kind="r" sm /> : !!onQuickAdd && <Animated.View style={{ transform: [{ scale: addScale }] }}>
-          <TouchableOpacity onPress={(e) => { e.stopPropagation?.(); quickAdd(); }}
-            style={{ backgroundColor: justAdded ? GREEN : '#20b982', borderRadius: 9, paddingHorizontal: 12, paddingVertical: 7 }}>
-            <RNText style={{ color: '#fff', fontWeight: '900', fontSize: 13 }}>{justAdded ? '✓ Added' : '+ Add'}</RNText>
-          </TouchableOpacity>
-        </Animated.View>}
-      </View>
-    </TouchableOpacity>
-    </Animated.View>
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -2859,11 +2864,12 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
               <Text style={s.h}>Best Deals in {String(group.category).toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase())}</Text>
               <TouchableOpacity onPress={() => onCat(group.category)}><Text style={s.link}>Explore →</Text></TouchableOpacity>
             </View>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-              {group.products.map((p) => <ProductTile key={'catdeal-' + p.id} p={p} onProduct={onProduct}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 12, paddingRight: 14, paddingBottom: 4 }}>
+              {group.products.map((p) => <ProductTile key={'catdeal-' + p.id} p={p} cardWidth={154} onProduct={onProduct}
                 popular={popularProductIds.includes(String(p.id))}
                 saved={wishlistIds.includes(String(p.id))} onToggleWishlist={onToggleWishlist} onQuickAdd={quickAddProduct} />)}
-            </View>
+            </ScrollView>
           </View>
         ))}
 
