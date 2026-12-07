@@ -100,7 +100,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   Animated, View, Text as NativeText, TextInput as RNTextInput, ScrollView, TouchableOpacity, StyleSheet,
   SafeAreaView, StatusBar, RefreshControl, Modal, Alert as NativeAlert, Vibration, Image,
-  Linking, Share, Switch, KeyboardAvoidingView, Platform,
+  Linking, Share, Switch, KeyboardAvoidingView, Platform, useWindowDimensions,
 } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -2527,6 +2527,8 @@ function BuyerSavedProducts({ title, items, onBack, onProduct, wishlistIds, onTo
 
 function Home({ categories = [], homeCategories = [], activeCategoryTab, setActiveCategoryTab, shops, products, loading, err, loc, onLoc, onShop, onProduct, onReload, onMenu, onBell,
   onProfile, onCats, onCat, bellCount, recentProducts = [], wishlistIds = [], onToggleWishlist, onWishlist, onAdd }) {
+  const { width: windowWidth } = useWindowDimensions();
+  const dealCardWidth = Math.floor((windowWidth - 28) / 2.25);
   const [q, setQ] = useState('');
   const [bi, setBi] = useState(0);
   const [fOpen, setFOpen] = useState(false);
@@ -2865,8 +2867,8 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
               <TouchableOpacity onPress={() => onCat(group.category)}><Text style={s.link}>Explore →</Text></TouchableOpacity>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 12, paddingRight: 14, paddingBottom: 4 }}>
-              {group.products.map((p) => <ProductTile key={'catdeal-' + p.id} p={p} cardWidth={154} onProduct={onProduct}
+              contentContainerStyle={{ gap: 10, paddingRight: 14, paddingBottom: 4 }}>
+              {group.products.map((p) => <ProductTile key={'catdeal-' + p.id} p={p} cardWidth={dealCardWidth} onProduct={onProduct}
                 popular={popularProductIds.includes(String(p.id))}
                 saved={wishlistIds.includes(String(p.id))} onToggleWishlist={onToggleWishlist} onQuickAdd={quickAddProduct} />)}
             </ScrollView>
