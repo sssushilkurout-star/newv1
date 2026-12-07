@@ -1288,6 +1288,10 @@ function errMsg(e) {
   if (!e) return 'Something went wrong';
   if (e.network) return e.message;
   const m = String(e.message || e);
+  if (e.code === '23505' || /duplicate key value violates unique constraint|profiles_phone_key/i.test(m)) {
+    if (/profiles_phone_key|phone/i.test(m)) return 'This phone number is already linked to another NearKart account. Please log in with that account, or use a different phone number.';
+    return 'This information is already registered. Please check the details and try again.';
+  }
   if (/invalid login credentials/i.test(m)) return 'Wrong email or password.';
   if (/already registered|already exists|user already/i.test(m)) return 'This email is already registered. Please log in.';
   if (/email not confirmed/i.test(m)) return 'Please confirm your email first, then log in.';
