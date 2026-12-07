@@ -102,6 +102,7 @@ import {
   SafeAreaView, StatusBar, RefreshControl, Modal, Alert as NativeAlert, Vibration, Image,
   Linking, Share, Switch, KeyboardAvoidingView, Platform,
 } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 let APP_DIALOG_HANDLER = null;
 const Alert = {
@@ -304,7 +305,7 @@ async function getBestPosition(maxMs = 15000, goodM = 30) {
       if (done) return;
       done = true;
       if (sub) sub.remove();
-      best ? resolve(best) : reject(new Error('GPS nahi mila. Khule me jaakar dobara try karo.'));
+      best ? resolve(best) : reject(new Error("We couldn't detect your location. Move to an open area, make sure GPS is enabled, and try again."));
     };
     const timer = setTimeout(finish, maxMs);
     try {
@@ -6517,7 +6518,7 @@ const TAB_ICON_NAMES = {
 };
 function TabBar({ tabs, cur, onPick }) {
   return (
-    <View style={s.tabbarOuter}>
+    <View style={[s.tabbarOuter, { paddingBottom: Math.max(insets.bottom, 10) }]}>
       <View style={s.tabbar}>
         {tabs.map(([k, ic, label, badge]) => (
           <TouchableOpacity key={k} style={[s.tab, cur === k && s.tabOn]} onPress={() => onPick(k)} activeOpacity={0.8}>
@@ -7372,7 +7373,7 @@ function StartupBrandSplash({ onFinish, start }) {
           textShadowOffset: { width: 0, height: 3 },
           textShadowRadius: 10,
         }}>
-          NearKart
+          <NativeText style={{ color: '#ffffff' }}>Near</NativeText><NativeText style={{ color: '#00C99A' }}>Kart</NativeText>
         </NativeText>
       </Animated.View>
       <Animated.View style={{
@@ -7445,7 +7446,8 @@ function ProfessionalDialog({ dialog, onClose }) {
   );
 }
 
-export default function App() {
+function AppContent() {
+  const insets = useSafeAreaInsets();
   const [productCategories, setProductCategories] = useState([]);
   const [homeCategories, setHomeCategories] = useState([]);
   const loadHomeCategories = useCallback(async () => {
@@ -8018,6 +8020,16 @@ export default function App() {
     </SafeAreaView>
   );
 }
+
+function App() {
+  return (
+    <SafeAreaProvider>
+      <AppContent />
+    </SafeAreaProvider>
+  );
+}
+
+export default App;
 
 // ======================================================================
 // STYLES
