@@ -5162,15 +5162,20 @@ function SellerDash({ shop, setShop, os, products, goTab, openOrder, reloadP, or
 function SellerDeliveryPartners({ shop, onBack }) {
   const [search, setSearch] = useState('');
   const [data, setData] = useState({ requests: [], partners: [] });
+  const [assignments, setAssignments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState('');
   const load = async () => {
     setLoading(true);
     try {
-      const r = await rpc('seller_get_delivery_partners', { p_shop_id: shop.id, p_search: search.trim() || null });
+      const [r, a] = await Promise.all([
+        rpc('seller_get_delivery_partners', { p_shop_id: shop.id, p_search: search.trim() || null }),
+        rpc('seller_get_assigned_delivery_orders', { p_shop_id: shop.id })
+      ]);
       const x = Array.isArray(r) ? r[0] : r;
       setData({ requests: x?.requests || [], partners: x?.partners || [] });
+      setAssignments(Array.isArray(a) ? a : (a?.data || []));
       setMsg('');
     } catch (e) { setMsg(errMsg(e)); }
     finally { setLoading(false); }
@@ -5221,6 +5226,23 @@ function SellerDeliveryPartners({ shop, onBack }) {
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
                 <Btn kind="g" t={busy === r.request_id ? 'Please wait' : 'Approve'} disabled={!!busy} style={{ flex: 1 }} onPress={() => review(r.request_id, 'approve')} />
                 <Btn kind="r" t="Reject" disabled={!!busy} style={{ flex: 1 }} onPress={() => review(r.request_id, 'reject')} />
+              </View>
+            </View>
+          ))}
+        </View>
+        <View style={s.card}>
+          <View style={s.rowB}><Text style={s.h}>Assigned Rider List</Text><Tag t={String(assignments.length)} kind="b" /></View>
+          {loading && <Text style={s.sub}>Loading active assignments...</Text>}
+          {!loading && assignments.length === 0 && <Text style={s.sub}>No active rider assignments.</Text>}
+          {assignments.map(a => (
+            <View key={a.order_id} style={{ borderTopWidth: 1, borderTopColor: LINE, paddingTop: 10, marginTop: 10 }}>
+              <View style={s.rowB}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.shopN}>{a.rider_name} · {a.rider_code}</Text>
+                  <Text style={s.sub}>Order {a.order_id} · {a.customer_name || 'Customer'}</Text>
+                  <Text style={s.sub}>{a.delivery_area || 'Delivery area not specified'} · {a.rider_rating && Number(a.rating_count)>0 ? '★ '+Number(a.rider_rating).toFixed(1) : 'No ratings yet'}</Text>
+                </View>
+                <Tag t={a.status === 'out_for_delivery' ? 'On the way' : a.status === 'preparing' ? 'Preparing' : 'Accepted'} kind="g" />
               </View>
             </View>
           ))}
