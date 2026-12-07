@@ -2353,8 +2353,10 @@ function AuthScreen({ role, onSession, onClose, onRider, initialForgot }) {
       {forgot ? (
         <ForgotBox onBack={() => setForgot(false)} />
       ) : (
-        <AuthBox role={role} onSession={onSession} onForgot={() => setForgot(true)} />
-        {seller && <View style={{ marginTop: 10 }}><Btn kind="o" t="Delivery Partner Login / Sign Up" onPress={onRider} /></View>}
+        <>
+          <AuthBox role={role} onSession={onSession} onForgot={() => setForgot(true)} />
+          {seller && <View style={{ marginTop: 10 }}><Btn kind="o" t="Delivery Partner Login / Sign Up" onPress={onRider} /></View>}
+        </>
       )}
       <View style={{ padding: 14 }}><Btn kind="o" t="Continue browsing" onPress={onClose} /></View>
     </ScrollView>
