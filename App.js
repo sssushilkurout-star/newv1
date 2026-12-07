@@ -4021,6 +4021,62 @@ function ReviewSheet({ o, onClose, onDone }) {
 // ======================================================================
 // BUYER: ORDERS + TRACK ORDER  (get_my_orders_paginated RPC)
 // ======================================================================
+
+function BuyerDeliveryPartnerInfo({ order }) {
+  const [info, setInfo] = useState(null);
+  const [err, setErr] = useState('');
+  const load = async () => {
+    try {
+      const r = await rpc('buyer_get_order_delivery_info', { p_order_id: order.id });
+      setInfo(Array.isArray(r) ? r[0] : r);
+      setErr('');
+    } catch (e) { setErr(errMsg(e)); }
+  };
+  useEffect(() => {
+    let dead = false;
+    const run = async () => { try {
+      const r = await rpc('buyer_get_order_delivery_info', { p_order_id: order.id });
+      if (!dead) { setInfo(Array.isArray(r) ? r[0] : r); setErr(''); }
+    } catch (e) { if (!dead) setErr(errMsg(e)); } };
+    run();
+    const timer = setInterval(run, 12000);
+    return () => { dead = true; clearInterval(timer); };
+  }, [order.id]);
+  if (!info || !info.assigned) return (
+    <View style={s.card}>
+      <Text style={s.h}>🛵 Delivery Partner</Text>
+      <Text style={s.sub}>Your shop is arranging an approved delivery partner. Rider details will appear here after assignment.</Text>
+      {!!err && <Msg t={err} />}
+    </View>
+  );
+  const rider = info.rider || {};
+  return (
+    <View style={s.card}>
+      <View style={s.rowB}>
+        <Text style={s.h}>🛵 Your Delivery Partner</Text>
+        <Tag t="Shop verified" kind="g" />
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 12 }}>
+        <View style={[s.mic, { backgroundColor: '#e4f7ef' }]}><RNText style={{ fontSize: 25 }}>🛵</RNText></View>
+        <View style={{ flex: 1 }}>
+          <RNText style={s.shopN}>{rider.name || 'NearKart Rider'}</RNText>
+          <RNText style={s.sub}>{rider.rider_code || ''} · {rider.shop_name || ''}</RNText>
+          <RNText style={s.sub}>{rider.total_deliveries || 0} completed deliveries · {Number(rider.rating_count || 0) > 0 ? '★ ' + Number(rider.rating || 0).toFixed(1) + ' rating' : 'No ratings yet'}</RNText>
+        </View>
+      </View>
+      {!!info.delivery_otp && info.delivery_verified !== true && (
+        <View style={{ marginTop: 14, padding: 14, borderRadius: 12, backgroundColor: '#eef4ff', alignItems: 'center' }}>
+          <Text style={s.sub}>Share this OTP only after receiving your parcel</Text>
+          <Text selectable style={{ color: BLUE, fontSize: 28, fontWeight: '900', letterSpacing: 5, marginTop: 4 }}>{info.delivery_otp}</Text>
+          <Text style={s.sub}>Valid until {info.otp_expires_at ? new Date(info.otp_expires_at).toLocaleString() : 'expiry'}</Text>
+        </View>
+      )}
+      {info.delivery_verified && <Tag t="Delivery verified" kind="g" />}
+      {!!err && <Msg t={err} />}
+    </View>
+  );
+}
+
 function TrackOrder({ o, onBack, onReorder, review, onRate }) {
   const [more, setMore] = useState(false);
   const [pinfo] = useOrderPay(o);
@@ -4095,6 +4151,8 @@ function TrackOrder({ o, onBack, onReorder, review, onRate }) {
           );
         })}
       </View>
+
+      {!o.pickup && <BuyerDeliveryPartnerInfo order={o} />}
 
       <View style={s.card}>
         <Text style={s.h}>Delivery Information</Text>
@@ -5074,6 +5132,162 @@ function SellerDash({ shop, setShop, os, products, goTab, openOrder, reloadP, or
   );
 }
 // ---------- Seller: order details ----------
+
+function SellerDeliveryPartners({ shop, onBack }) {
+  const [search, setSearch] = useState('');
+  const [data, setData] = useState({ requests: [], partners: [] });
+  const [loading, setLoading] = useState(true);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState('');
+  const load = async () => {
+    setLoading(true);
+    try {
+      const r = await rpc('seller_get_delivery_partners', { p_shop_id: shop.id, p_search: search.trim() || null });
+      const x = Array.isArray(r) ? r[0] : r;
+      setData({ requests: x?.requests || [], partners: x?.partners || [] });
+      setMsg('');
+    } catch (e) { setMsg(errMsg(e)); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { load(); }, [shop.id, search]);
+  const review = async (id, decision) => {
+    setBusy(id);
+    try {
+      await rpc('seller_review_delivery_partner_request', { p_request_id: id, p_decision: decision });
+      setMsg(decision === 'approve' ? '✅ Rider approved for your shop.' : 'Request rejected.');
+      await load();
+    } catch (e) { setMsg(errMsg(e)); }
+    finally { setBusy(''); }
+  };
+  const manage = async (rider, action) => {
+    const title = action === 'remove' ? 'Remove rider?' : action === 'suspend' ? 'Suspend rider?' : 'Restore rider?';
+    Alert.alert(title, rider.name + ' · ' + rider.rider_code, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Continue', style: action === 'remove' ? 'destructive' : 'default', onPress: async () => {
+        setBusy(rider.rider_id);
+        try { await rpc('seller_manage_delivery_partner', { p_shop_id: shop.id, p_rider_id: rider.rider_id, p_action: action }); setMsg('✅ Rider list updated.'); await load(); }
+        catch (e) { setMsg(errMsg(e)); }
+        finally { setBusy(''); }
+      }}
+    ]);
+  };
+  return (
+    <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: BG }}>
+      <SubHead title="Delivery Partners" sub={shop.name + ' · Shop-approved riders'} color={TEAL} onBack={onBack} />
+      <View style={{ paddingHorizontal: 14, paddingTop: 12 }}>
+        <TextInput value={search} onChangeText={setSearch} placeholder="Search rider name or Rider ID"
+          placeholderTextColor="#8995a8" style={{ backgroundColor: SURFACE, borderWidth: 1, borderColor: LINE, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, color: INK }} />
+        <Msg t={msg} />
+        <View style={[s.card, { marginTop: 12 }]}>
+          <View style={s.rowB}><Text style={s.h}>Rider Requests</Text><Tag t={String(data.requests.length)} kind="y" /></View>
+          {loading && <Text style={s.sub}>Loading requests...</Text>}
+          {!loading && data.requests.length === 0 && <Text style={s.sub}>No pending rider requests.</Text>}
+          {data.requests.map(r => (
+            <View key={r.request_id} style={{ borderTopWidth: 1, borderTopColor: LINE, paddingTop: 12, marginTop: 12 }}>
+              <View style={s.rowB}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.shopN}>{r.name || 'Delivery Partner'}</Text>
+                  <Text style={s.sub}>{r.rider_code} · {r.vehicle_type || 'Vehicle not added'}</Text>
+                  <Text style={s.sub}>{r.total_deliveries || 0} deliveries · {Number(r.rating_count || 0) ? '★ ' + Number(r.rating || 0).toFixed(1) : 'No ratings yet'}</Text>
+                </View>
+                <Tag t={r.online_status ? 'Online' : 'Offline'} kind={r.online_status ? 'g' : 'y'} />
+              </View>
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                <Btn kind="g" t={busy === r.request_id ? 'Please wait' : 'Approve'} disabled={!!busy} style={{ flex: 1 }} onPress={() => review(r.request_id, 'approve')} />
+                <Btn kind="r" t="Reject" disabled={!!busy} style={{ flex: 1 }} onPress={() => review(r.request_id, 'reject')} />
+              </View>
+            </View>
+          ))}
+        </View>
+        <View style={s.card}>
+          <View style={s.rowB}><Text style={s.h}>Approved Riders</Text><Tag t={String(data.partners.filter(x => x.status === 'approved').length)} kind="g" /></View>
+          {loading && <Text style={s.sub}>Loading riders...</Text>}
+          {!loading && data.partners.length === 0 && <Text style={s.sub}>No approved delivery partners yet.</Text>}
+          {data.partners.map(r => (
+            <View key={r.rider_id} style={{ borderTopWidth: 1, borderTopColor: LINE, paddingTop: 12, marginTop: 12 }}>
+              <View style={s.rowB}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.shopN}>{r.name || 'Delivery Partner'}</Text>
+                  <Text style={s.sub}>{r.rider_code} · {r.vehicle_type || 'Vehicle not added'}</Text>
+                  <Text style={s.sub}>{r.completed_deliveries || 0} completed · {r.cancelled_deliveries || 0} cancelled</Text>
+                  <Text style={s.sub}>{Number(r.rating_count || 0) > 0 ? '★ ' + Number(r.rating || 0).toFixed(1) + ' (' + r.rating_count + ' ratings)' : 'No buyer ratings yet'}</Text>
+                </View>
+                <Tag t={r.online_status ? 'Online' : 'Offline'} kind={r.online_status ? 'g' : 'y'} />
+              </View>
+              {r.status === 'suspended' ? (
+                <Btn kind="g" t="Restore Rider" disabled={!!busy} onPress={() => manage(r, 'restore')} style={{ marginTop: 10 }} />
+              ) : (
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                  <Btn kind="o" t="Suspend" disabled={!!busy} style={{ flex: 1 }} onPress={() => manage(r, 'suspend')} />
+                  <Btn kind="r" t="Remove" disabled={!!busy} style={{ flex: 1 }} onPress={() => manage(r, 'remove')} />
+                </View>
+              )}
+            </View>
+          ))}
+        </View>
+        <Text style={[s.sub, { marginBottom: 24 }]}>Only verified riders approved by this shop can be assigned to its home-delivery orders.</Text>
+      </View>
+    </ScrollView>
+  );
+}
+
+function SellerOrderRiderAssignment({ order, shop, load }) {
+  const [info, setInfo] = useState(null);
+  const [partners, setPartners] = useState([]);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const refresh = async () => {
+    try {
+      const [a,b] = await Promise.all([
+        rpc('seller_get_order_delivery_info', { p_order_id: order.id }),
+        rpc('seller_get_delivery_partners', { p_shop_id: shop.id, p_search: null })
+      ]);
+      const x = Array.isArray(a) ? a[0] : a;
+      const y = Array.isArray(b) ? b[0] : b;
+      setInfo(x || { assigned: false });
+      setPartners((y?.partners || []).filter(r => r.status === 'approved' && r.online_status && r.verification_status === 'verified'));
+    } catch (e) { setMsg(errMsg(e)); }
+  };
+  useEffect(() => { refresh(); }, [order.id, shop.id]);
+  const assign = (rider) => Alert.alert('Assign delivery partner?', rider.name + ' · ' + rider.rider_code, [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Assign', onPress: async () => {
+      setBusy(true); setMsg('');
+      try { await rpc('seller_assign_delivery_partner', { p_order_id: order.id, p_rider_id: rider.rider_id }); setMsg('✅ Rider assigned. Buyer delivery OTP has been generated.'); await refresh(); load(); }
+      catch (e) { setMsg(errMsg(e)); }
+      finally { setBusy(false); }
+    }}
+  ]);
+  if (order.pickup || !['accepted','preparing'].includes(order.status)) return null;
+  return (
+    <View style={s.card}>
+      <Text style={s.h}>🛵 Delivery Partner Assignment</Text>
+      {!!info?.assigned && info.rider && (
+        <View style={{ paddingVertical: 8 }}>
+          <Text style={s.shopN}>{info.rider.name} · {info.rider.rider_code}</Text>
+          <Text style={s.sub}>{info.rider.total_deliveries || 0} completed deliveries · {Number(info.rider.rating_count || 0) ? '★ ' + Number(info.rider.rating || 0).toFixed(1) : 'No ratings yet'}</Text>
+          <Tag t="Assigned to this order" kind="g" />
+        </View>
+      )}
+      {!info?.assigned && <Text style={s.sub}>Select an online rider approved by your shop.</Text>}
+      {!!msg && <Msg t={msg} />}
+      {!info?.assigned && partners.map(r => (
+        <TouchableOpacity key={r.rider_id} onPress={() => assign(r)} disabled={busy} style={{ borderTopWidth: 1, borderTopColor: LINE, paddingVertical: 10 }}>
+          <View style={s.rowB}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.shopN}>{r.name} · {r.rider_code}</Text>
+              <Text style={s.sub}>{r.total_deliveries || 0} completed · {Number(r.rating_count || 0) ? '★ ' + Number(r.rating || 0).toFixed(1) : 'No ratings yet'}</Text>
+            </View>
+            <Tag t="Online" kind="g" />
+          </View>
+          <Text style={[s.link, { marginTop: 5 }]}>{busy ? 'Assigning...' : 'Tap to assign rider'}</Text>
+        </TouchableOpacity>
+      ))}
+      {!info?.assigned && partners.length === 0 && <Text style={s.sub}>No approved online riders available right now.</Text>}
+    </View>
+  );
+}
+
 function OrderDetails({ o, onBack, load, shop }) {
   const [err, setErr] = useState('');
   const [all, setAll] = useState(false);
@@ -5144,6 +5358,8 @@ function OrderDetails({ o, onBack, load, shop }) {
           <Text style={s.link}>View on Map</Text>
         </TouchableOpacity>}
       </View>
+
+      <SellerOrderRiderAssignment order={o} shop={shop} load={load} />
 
       {o.pay === 'upi' && (
         <View style={[s.card, { backgroundColor: SURFACE, borderColor: LINE }]}>
@@ -6367,6 +6583,7 @@ function SellerMore({ shop, setShop, lang, onLang, onLogout, os, products, reloa
   if (page === 'manage') return <SellerManage shop={shop} setShop={setShop} onBack={back} />;
   if (page === 'hours') return <SellerHours shop={shop} setShop={setShop} onBack={back} />;
   if (page === 'delivery') return <SellerDelivery shop={shop} setShop={setShop} onBack={back} />;
+  if (page === 'riders') return <SellerDeliveryPartners shop={shop} onBack={back} />;
   if (page === 'khata') return <SellerKhata shop={shop} onBack={back} />;
   if (page === 'fees') return <SellerFees shop={shop} onBack={back} />;
   if (page === 'cats') return <SellerCategories shop={shop} products={products} onBack={back} onManage={() => setPage('manage')} />;
@@ -6435,6 +6652,7 @@ function SellerMore({ shop, setShop, lang, onLang, onLogout, os, products, reloa
         <MenuRow ic="🏪" bg="#e3ecff" title="Manage Your Shop" sub="Shop photo, details and categories" onPress={() => setPage('manage')} />
         <MenuRow ic="🕒" bg="#fff0d6" title="Business Hours" sub="Set open hours and holidays" onPress={() => setPage('hours')} />
         <MenuRow ic="🚚" bg="#d9f8ec" title="Delivery and Pickup" sub="Manage delivery zones and pickup options" onPress={() => setPage('delivery')} />
+        <MenuRow ic="🛵" bg="#e2f5ff" title="Delivery Partners" sub="Rider requests, approvals, performance and assignments" onPress={() => setPage('riders')} />
         <MenuRow ic="📍" bg="#e1f7e3" title="Area Delivery Charges" sub="Set delivery fees for different areas" onPress={() => setPage('fees')} />
         <MenuRow ic="📒" bg="#fff0d6" title="Khata Management" sub="Approve customers and manage credit payments" onPress={() => setPage('khata')} />
         <MenuRow ic="💳" bg="#e6e8ff" title="Payment Account" sub="Manage UPI ID and payment QR code" onPress={() => { setPmsg(''); setPayOpen(true); }} last />
