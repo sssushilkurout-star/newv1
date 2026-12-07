@@ -4025,6 +4025,18 @@ function ReviewSheet({ o, onClose, onDone }) {
 function BuyerDeliveryPartnerInfo({ order }) {
   const [info, setInfo] = useState(null);
   const [err, setErr] = useState('');
+  const [ratingBusy, setRatingBusy] = useState(false);
+  const [ratingMsg, setRatingMsg] = useState('');
+  const rateRider = async (rating) => {
+    setRatingBusy(true); setRatingMsg('');
+    try {
+      await rpc('buyer_rate_delivery_partner', { p_order_id: order.id, p_rating: rating, p_review: null });
+      setRatingMsg('Thanks for rating your delivery partner.');
+      const fresh = await rpc('buyer_get_order_delivery_info', { p_order_id: order.id });
+      setInfo(Array.isArray(fresh) ? fresh[0] : fresh);
+    } catch (e) { setRatingMsg(errMsg(e)); }
+    finally { setRatingBusy(false); }
+  };
   const load = async () => {
     try {
       const r = await rpc('buyer_get_order_delivery_info', { p_order_id: order.id });
@@ -4072,6 +4084,20 @@ function BuyerDeliveryPartnerInfo({ order }) {
         </View>
       )}
       {info.delivery_verified && <Tag t="Delivery verified" kind="g" />}
+      {order.status === 'delivered' && (
+        <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: LINE, paddingTop: 12 }}>
+          <Text style={s.shopN}>Rate your delivery partner</Text>
+          {info.my_rating ? <Text style={[s.sub, { marginTop: 5 }]}>Your rating: {'★'.repeat(Number(info.my_rating))} ({info.my_rating}/5)</Text> : (
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+              {[1,2,3,4,5].map(n => <TouchableOpacity key={n} disabled={ratingBusy} onPress={() => rateRider(n)}
+                style={{ backgroundColor: '#fff4d6', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 13 }}>
+                <Text style={{ color: '#9a6700', fontWeight: '900' }}>{n} ★</Text>
+              </TouchableOpacity>)}
+            </View>
+          )}
+          {!!ratingMsg && <Text style={s.sub}>{ratingMsg}</Text>}
+        </View>
+      )}
       {!!err && <Msg t={err} />}
     </View>
   );
