@@ -9,7 +9,7 @@ on:
       - feature/buyer-category-deals-share
       - delivery-partner-feature
       - delivery-partner-invite-flow
-      # Seller-invited partner flow build validation
+      # Re-run APK validation after final rider auth JSX fix
 
 permissions:
   contents: read
