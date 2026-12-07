@@ -6922,6 +6922,7 @@ function SellerSubscription({ shop, setShop, onClose }) {
 // SELLER APP (Partner Hub)
 // ======================================================================
 function SellerApp({ shop, setShop, lang, onLang, onLogout, categoryVersion }) {
+  const insets = useSafeAreaInsets();
   const [tab, setTab] = useState('dash');
   const [selId, setSelId] = useState(null);
   const [morePage, setMorePage] = useState(null);
