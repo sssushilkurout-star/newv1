@@ -5272,7 +5272,7 @@ function SellerDeliveryPartners({ shop, onBack }) {
           {invites.map(item => <View key={item.invite_id} style={{ borderTopWidth: 1, borderTopColor: LINE, paddingTop: 10, marginTop: 10 }}>
             <Text style={s.shopN}>{item.name}</Text>
             <Text style={s.sub}>{item.email} · {item.phone}</Text>
-            <Text style={s.sub}>{item.blocked ? 'Blocked after 4 incorrect attempts' : item.expired ? 'Code expired' : 'Invitation active'} · Attempts: {item.attempt_count}/4</Text>
+            <Text style={s.sub}>{item.blocked && Number(item.attempt_count) >= 4 ? 'Blocked after 4 incorrect attempts' : item.expired ? 'Code expired' : 'Invitation active'} · Attempts: {item.attempt_count}/4</Text>
             {(item.blocked || item.expired) && <Btn kind="g" t={busy === item.invite_id ? 'Please wait...' : 'Unblock / Generate New Code'} disabled={!!busy} onPress={() => unblockInvite(item)} style={{ marginTop: 8 }} />}
           </View>)}
         </View>
