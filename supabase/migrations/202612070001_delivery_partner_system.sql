@@ -105,7 +105,7 @@ BEGIN
  IF r.status<>'pending' THEN RAISE EXCEPTION 'Request is no longer pending'; END IF;
  UPDATE public.shop_delivery_partners SET status=CASE WHEN lower(p_decision)='approve' THEN 'approved' ELSE 'rejected' END,reviewed_at=now(),reviewed_by=u WHERE id=p_request_id;
  IF lower(p_decision)='approve' THEN UPDATE public.delivery_partner_profiles SET verification_status='verified',updated_at=now() WHERE user_id=r.rider_id; END IF;
- RETURN jsonb_build_object('success',true,'status',lower(p_decision)||'d');
+ RETURN jsonb_build_object('success',true,'status',CASE WHEN lower(p_decision)='approve' THEN 'approved' ELSE 'rejected' END);
 END; $$;
 
 CREATE OR REPLACE FUNCTION public.seller_manage_delivery_partner(p_shop_id text,p_rider_id uuid,p_action text)
