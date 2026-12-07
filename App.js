@@ -8077,7 +8077,7 @@ const s = StyleSheet.create({
   miniN: { fontSize: 14, fontWeight: '800', color: INK },
   arrow: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#e8f0ff', alignItems: 'center',
     justifyContent: 'center' },
-  pcard: { width: '48.5%', minHeight: 365, backgroundColor: SURFACE, borderRadius: 16, borderWidth: 1, borderColor: LINE,
+  pcard: { width: '48.5%', backgroundColor: SURFACE, borderRadius: 16, borderWidth: 1, borderColor: LINE,
     padding: 12, marginBottom: 12, shadowColor: '#0b1b35', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
   tile: { width: '23%', paddingVertical: 12, borderRadius: 16, alignItems: 'center', marginBottom: 10 },
   tileT: { fontSize: 11, fontWeight: '700', color: INK, marginTop: 4 },
