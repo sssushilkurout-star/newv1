@@ -5189,7 +5189,7 @@ function SellerDeliveryPartners({ shop, onBack }) {
       const [r, a, iv] = await Promise.all([
         rpc('seller_get_delivery_partners', { p_shop_id: shop.id, p_search: search.trim() || null }),
         rpc('seller_get_assigned_delivery_orders', { p_shop_id: shop.id }),
-        rpc('seller_get_delivery_partner_invites', { p_shop_id: shop.id })
+        rpc('seller_get_delivery_partner_invites', { p_shop_id: shop.id }).catch(() => [])
       ]);
       const x = Array.isArray(r) ? r[0] : r;
       setData({ requests: x?.requests || [], partners: x?.partners || [] });
@@ -5368,7 +5368,7 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
     { text: 'Cancel', style: 'cancel' },
     { text: 'Assign', onPress: async () => {
       setBusy(true); setMsg('');
-      try { await rpc('seller_assign_delivery_partner', { p_order_id: order.id, p_rider_id: rider.rider_id }); setMsg('✅ Rider assigned. Buyer delivery OTP has been generated.'); await refresh(); load(); }
+      try { await rpc('seller_assign_delivery_partner', { p_order_id: order.id, p_rider_id: rider.rider_id }); setMsg('✅ Rider assigned. Buyer delivery OTP was generated when the seller approved the order.'); await refresh(); load(); }
       catch (e) { setMsg(errMsg(e)); }
       finally { setBusy(false); }
     }}
@@ -7893,7 +7893,7 @@ function RiderHome({ session, onLogout }) {
             <Text style={s.sub}>{o.shop_name} · {o.customer_name || 'Customer'}</Text>
             <Text style={s.sub}>{o.customer_address || o.delivery_area || 'Delivery address unavailable'}</Text>
             <Tag t={String(o.status || '').replace(/_/g, ' ')} kind={o.status === 'delivered' ? 'g' : 'b'} />
-            {o.status === 'preparing' && <Btn kind="g" t={busy === o.order_id ? 'Please wait...' : 'Confirm Parcel Pickup'} disabled={!!busy} onPress={() => pickup(o.order_id)} style={{ marginTop: 10 }} />}
+            {['accepted','preparing'].includes(o.status) && <Btn kind="g" t={busy === o.order_id ? 'Please wait...' : 'Confirm Parcel Pickup'} disabled={!!busy} onPress={() => pickup(o.order_id)} style={{ marginTop: 10 }} />}
             {o.status === 'out_for_delivery' && <View style={{ marginTop: 10 }}>
               <Field label="Buyer 6-digit Delivery OTP" value={otpValues[o.order_id] || ''} onChangeText={v => setOtpValues(prev => ({ ...prev, [o.order_id]: String(v).replace(/\D/g, '').slice(0, 6) }))} keyboardType="number-pad" />
               <Btn t={busy === o.order_id ? 'Verifying...' : 'Verify OTP · Mark Delivered'} disabled={!!busy} onPress={() => verifyDelivery(o.order_id)} />
