@@ -6516,9 +6516,9 @@ const TAB_ICON_NAMES = {
   '📦': 'cube-outline', '⋯': 'ellipsis-horizontal', '🏠': 'home-outline',
   '🗂️': 'grid-outline', '🛒': 'cart-outline', '👤': 'person-outline',
 };
-function TabBar({ tabs, cur, onPick }) {
+function TabBar({ tabs, cur, onPick, bottomInset = 0 }) {
   return (
-    <View style={[s.tabbarOuter, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+    <View style={[s.tabbarOuter, { paddingBottom: Math.max(bottomInset, 10) }]}>
       <View style={s.tabbar}>
         {tabs.map(([k, ic, label, badge]) => (
           <TouchableOpacity key={k} style={[s.tab, cur === k && s.tabOn]} onPress={() => onPick(k)} activeOpacity={0.8}>
@@ -6735,7 +6735,7 @@ function SellerApp({ shop, setShop, lang, onLang, onLogout, categoryVersion }) {
             </TouchableOpacity>
           )}
           <View style={{ flex: 1 }}>{body}</View>
-          <TabBar cur={tab} onPick={pick} tabs={[
+          <TabBar cur={tab} onPick={pick} bottomInset={insets.bottom} tabs={[
             ['dash', '📊', 'Dashboard'],
             ['orders', '📋', 'Orders', newCount > 0 ? newCount : null],
             ['add', '➕', 'Add'],
