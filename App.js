@@ -2530,7 +2530,7 @@ function BuyerSavedProducts({ title, items, onBack, onProduct, wishlistIds, onTo
 }
 
 function Home({ categories = [], homeCategories = [], activeCategoryTab, setActiveCategoryTab, shops, products, loading, err, loc, onLoc, onShop, onProduct, onReload, onMenu, onBell,
-  onProfile, onCats, onCat, bellCount, recentProducts = [], wishlistIds = [], onToggleWishlist, onWishlist, onAdd }) {
+  onProfile, onCats, onCat, bellCount, recentProducts = [], wishlistProducts = [], wishlistIds = [], onToggleWishlist, onWishlist, onAdd }) {
   const { width: windowWidth } = useWindowDimensions();
   const dealCardWidth = Math.floor((windowWidth - 28) / 2.25);
   const [q, setQ] = useState('');
@@ -2606,6 +2606,18 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
   const visibleRecentProducts = selectedCategory
     ? recentProducts.filter((p) => normalizeCategoryName(p.category) === selectedCategory)
     : recentProducts;
+  // Buyer interest is inferred only from products they intentionally saved or recently opened.
+  // No extra profile data or new backend table is required.
+  const interestCategoryScores = {};
+  wishlistProducts.forEach((p) => {
+    const key = String(normalizeCategoryName(p && p.category) || '').trim().toLowerCase();
+    if (key) interestCategoryScores[key] = (interestCategoryScores[key] || 0) + 3;
+  });
+  recentProducts.forEach((p) => {
+    const key = String(normalizeCategoryName(p && p.category) || '').trim().toLowerCase();
+    if (key) interestCategoryScores[key] = (interestCategoryScores[key] || 0) + 2;
+  });
+  const hasShoppingInterests = Object.keys(interestCategoryScores).length > 0;
   const quickAddProduct = (p) => {
     const shop = shops.find((x) => String(x.id) === String(p.shop_id));
     if (!shop || p.variant_min_price != null || p.has_variants) { onProduct(p); return; }
@@ -2673,6 +2685,17 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
     if (shopOffer >= 30) return true;
     return false;
   }).sort((a, b) => productDiscountPercent(b) - productDiscountPercent(a)) : [];
+  // Smart Local Deals: only in-stock offers from shops whose delivery radius covers this buyer.
+  // Saved categories receive a stronger relevance boost than recently viewed categories.
+  const smartLocalDeals = (!filtering && hasBuyerGps ? highDiscountProducts.map((p) => {
+    const categoryKey = String(normalizeCategoryName(p.category) || '').trim().toLowerCase();
+    const interestScore = interestCategoryScores[categoryKey] || 0;
+    const shop = shops.find((x) => String(x.id) === String(p.shop_id));
+    const distance = shop && Number.isFinite(Number(shop._distanceKm)) ? Number(shop._distanceKm) : 999;
+    const shopOffer = shopOfferById.get(String(p.shop_id)) || 0;
+    const productOffer = productDiscountPercent(p);
+    return { product: p, score: interestScore * 100 + productOffer * 2 + shopOffer + Math.max(0, 10 - distance), distance };
+  }).sort((a, b) => b.score - a.score || a.distance - b.distance).slice(0, 8).map((x) => x.product) : []);
   // Category-wise deals use the existing live product prices, stock and shop records.
   // No buyer/seller distance calculation is changed here.
   const categoryDeals = !filtering ? CATS.filter((cat) => !selectedCategory || String(cat.k).toLowerCase() === String(selectedCategory).toLowerCase()).map((cat) => ({
@@ -2859,10 +2882,19 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
               onProduct={onProduct} saved={wishlistIds.includes(String(p.id))} onToggleWishlist={onToggleWishlist} onQuickAdd={quickAddProduct} />)}
           </ScrollView>
         </>}
-        {highDiscountProducts.length > 0 && <Text style={[s.h, { marginTop: 12, color: '#ff7790' }]}>🔥 Best Discounts Near You</Text>}
-        {highDiscountProducts.length > 0 && <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-          {highDiscountProducts.map((p) => <ProductTile key={'deal' + p.id} p={p} onProduct={onProduct} popular={popularProductIds.includes(String(p.id))}
-            saved={wishlistIds.includes(String(p.id))} onToggleWishlist={onToggleWishlist} onQuickAdd={quickAddProduct} />)}
+        {smartLocalDeals.length > 0 && <View style={{ marginTop: 18 }}>
+          <View style={s.rowB}>
+            <Text style={[s.h, { color: '#ff7790' }]}>🎯 Smart Local Deals</Text>
+            <Text style={{ color: MUTE, fontSize: 10, fontWeight: '800' }}>NEAR YOU</Text>
+          </View>
+          <Text style={[s.sub, { marginTop: 3, marginBottom: 9 }]}>
+            {hasShoppingInterests ? 'Picked from categories you save and explore, at shops delivering to your location.' : 'Popular discounted products from shops delivering to your location.'}
+          </Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 14, paddingBottom: 4 }}>
+            {smartLocalDeals.map((p) => <ProductTile key={'smart-local-' + p.id} p={p} cardWidth={166} onProduct={onProduct}
+              popular={popularProductIds.includes(String(p.id))} saved={wishlistIds.includes(String(p.id))}
+              onToggleWishlist={onToggleWishlist} onQuickAdd={quickAddProduct} />)}
+          </ScrollView>
         </View>}
         {!filtering && categoryDeals.map((group) => (
           <View key={'category-deals-' + group.category} style={{ marginTop: 16 }}>
@@ -8438,6 +8470,7 @@ function AppContent() {
       onMenu={() => { setCatInit(null); pick('cats'); }} onBell={() => setPage('notif')} onProfile={() => pick('profile')}
       onCats={() => pick('cats')} onCat={openCat} bellCount={offerCount}
       recentProducts={recentProducts.map((p) => products.find((x) => String(x.id) === String(p.id)) || p)}
+      wishlistProducts={wishlist.map((p) => products.find((x) => String(x.id) === String(p.id)) || p)}
       wishlistIds={wishlist.map((p) => String(p.id))} onToggleWishlist={toggleWishlist}
       onWishlist={(which) => setPage(which === 'recent' ? 'recent' : 'wishlist')} onAdd={addToCart} />;
   } else if (tab === 'cats') {
