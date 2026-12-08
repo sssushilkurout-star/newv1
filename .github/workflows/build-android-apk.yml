@@ -3,6 +3,7 @@ name: Build Android APK
 on:
   push:
     branches:
+      - main
       - feature/category-product-type-photos
       - feature/buyer-category-deals-share
   workflow_dispatch:
