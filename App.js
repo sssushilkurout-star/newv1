@@ -5357,7 +5357,9 @@ async function publishShopAdvertisement(shop, setShop, offer, endDate, photo) {
   }
 }
 
-function SellerDash({ shop, setShop, os, products, goTab, openOrder, reloadP, ordersErr, onBell }) {
+function SellerDash({ shop, setShop, os, products, goTab, openOrder, reloadP, ordersErr, onBell, uiDesign = null }) {
+  const uiPage = uiDesign?.config?.page || {};
+  const uiRadius = Math.max(8, Math.min(28, Number(uiPage.border_radius) || 16));
   const [offer, setOffer] = useState(shop.offer || '');
   const [offerEndDate, setOfferEndDate] = useState(shop.offer_end_date || '');
   const [offerPhoto, setOfferPhoto] = useState(shop.offer_image_url ? { uri: shop.offer_image_url, dataUri: null } : null);
@@ -5417,8 +5419,8 @@ function SellerDash({ shop, setShop, os, products, goTab, openOrder, reloadP, or
     ['⭐', shop.rating > 0 ? shop.rating : '—', 'Shop Rating', '#fff3c4'],
   ];
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: BG }}>
-      <View style={[s.head, { paddingBottom: 26 }]}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: uiPage.background || BG }}>
+      <View style={[s.head, { paddingBottom: 26, backgroundColor: uiPage.primary_color || uiPage.surface_color || undefined }]}>
         <View style={s.rowB}>
           <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', flex: 1 }}>
             <Photo url={shop.photo_url} name={shop.name} size={60} round />
@@ -5441,21 +5443,21 @@ function SellerDash({ shop, setShop, os, products, goTab, openOrder, reloadP, or
       </View>
       <Msg t={msg} ok={msg.startsWith('✅')} />
       <Msg t={ordersErr} />
-      <View style={s.card}>
-        <Text style={s.h}>Shop Overview</Text>
+      <View style={[s.card, { backgroundColor: uiPage.surface_color || undefined, borderColor: uiPage.border_color || undefined, borderRadius: uiRadius }]}>
+        <Text style={[s.h, { color: uiPage.text_color || undefined }]}>Shop Overview</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
           {stats.map(([ic, v, l, bg]) => <StatTile key={l} ic={ic} v={v} label={trs(l)} bg={bg} />)}
         </View>
       </View>
-      <View style={s.card}>
-        <Text style={s.h}>📍 Shop Area & PIN Code</Text>
-        <Text style={s.sub}>PIN Code helps identify your shop's local postal area.</Text>
+      <View style={[s.card, { backgroundColor: uiPage.surface_color || undefined, borderColor: uiPage.border_color || undefined, borderRadius: uiRadius }]}>
+        <Text style={[s.h, { color: uiPage.text_color || undefined }]}>📍 Shop Area & PIN Code</Text>
+        <Text style={[s.sub, { color: uiPage.muted_text_color || undefined }]}>PIN Code helps identify your shop's local postal area.</Text>
         <Field label="6-digit Shop PIN Code" value={shopPincode} onChangeText={(v) => setShopPincode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} />
         <Btn t={pinBusy ? 'Saving...' : 'Save Shop PIN Code'} onPress={savePin} disabled={pinBusy} />
       </View>
-      <View style={s.card}>
+      <View style={[s.card, { backgroundColor: uiPage.surface_color || undefined, borderColor: uiPage.border_color || undefined, borderRadius: uiRadius }]}>
         <View style={s.rowB}>
-          <Text style={s.h}>📣 Live Shop Advertisement</Text>
+          <Text style={[s.h, { color: uiPage.text_color || undefined }]}>📣 Live Shop Advertisement</Text>
           <Tag t={shop.offer ? 'Published' : 'Empty'} />
         </View>
         {!!shop.offer_image_url && <Image source={{ uri: shop.offer_image_url }} style={{ width: '100%', height: 145, borderRadius: 12, marginBottom: 10 }} resizeMode="cover" />}
@@ -5463,7 +5465,7 @@ function SellerDash({ shop, setShop, os, products, goTab, openOrder, reloadP, or
           <RNText style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>{shop.offer}</RNText>
         </View>}
         <TouchableOpacity onPress={pickOfferPhoto} style={{ borderWidth: 1, borderStyle: 'dashed', borderColor: '#9aabbf', borderRadius: 12, minHeight: 86, alignItems: 'center', justifyContent: 'center', marginBottom: 10, overflow: 'hidden' }}>
-          {offerPhoto?.uri ? <Image source={{ uri: offerPhoto.uri }} style={{ width: '100%', height: 110 }} resizeMode="cover" /> : <Text style={s.sub}>＋ Select advertisement banner photo</Text>}
+          {offerPhoto?.uri ? <Image source={{ uri: offerPhoto.uri }} style={{ width: '100%', height: 110 }} resizeMode="cover" /> : <Text style={[s.sub, { color: uiPage.muted_text_color || undefined }]}>＋ Select advertisement banner photo</Text>}
         </TouchableOpacity>
         <Field label="Offer (shown to customers)" value={offer} onChangeText={setOffer} placeholder="Weekend special: 20% OFF" autoCapitalize="sentences" />
         <Field label="Advertisement End Date (optional)" value={offerEndDate}
@@ -5485,14 +5487,14 @@ function SellerDash({ shop, setShop, os, products, goTab, openOrder, reloadP, or
           ))}
         </View>
       )}
-      <View style={s.card}>
+      <View style={[s.card, { backgroundColor: uiPage.surface_color || undefined, borderColor: uiPage.border_color || undefined, borderRadius: uiRadius }]}>
         <View style={s.rowB}>
-          <Text style={s.h}>Recent Customer Orders</Text>
+          <Text style={[s.h, { color: uiPage.text_color || undefined }]}>Recent Customer Orders</Text>
           <TouchableOpacity onPress={() => goTab('orders')}>
             <Text style={s.link}>View All →</Text>
           </TouchableOpacity>
         </View>
-        {os.length === 0 && <Text style={s.sub}>No orders yet.</Text>}
+        {os.length === 0 && <Text style={[s.sub, { color: uiPage.muted_text_color || undefined }]}>No orders yet.</Text>}
         {os.slice(0, 3).map((o) => (
           <TouchableOpacity key={o.id} style={s.prow} onPress={() => openOrder(o.id)}>
             <View style={{ flex: 1 }}>
@@ -7631,6 +7633,15 @@ function SellerSubscription({ shop, setShop, onClose }) {
 function SellerApp({ shop, setShop, lang, onLang, onLogout, categoryVersion }) {
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState('dash');
+  const [sellerUiDesign, setSellerUiDesign] = useState(null);
+  const loadSellerDashboardDesign = useCallback(async () => {
+    try {
+      const rows = await api('/rest/v1/app_ui_designs?select=id,name,config,version,published_at&app_target=eq.seller&screen_key=eq.dashboard&status=eq.published&limit=1');
+      const next = Array.isArray(rows) && rows[0] && rows[0].config ? rows[0] : null;
+      setSellerUiDesign((previous) => previous?.id === next?.id && previous?.version === next?.version ? previous : next);
+    } catch (e) { console.log('Seller dashboard design load error:', e?.message || e); }
+  }, []);
+  useEffect(() => { loadSellerDashboardDesign(); const timer = setInterval(loadSellerDashboardDesign, 30000); return () => clearInterval(timer); }, [loadSellerDashboardDesign]);
   const [selId, setSelId] = useState(null);
   const [morePage, setMorePage] = useState(null);
   const [products, setProducts] = useState([]);
@@ -7683,7 +7694,7 @@ function SellerApp({ shop, setShop, lang, onLang, onLogout, categoryVersion }) {
   let body = null;
   if (tab === 'dash') {
     body = <SellerDash shop={shop} setShop={setShop} os={os} products={products}
-      goTab={goTab} openOrder={openOrder} reloadP={reloadP} ordersErr={oerr} onBell={openNotif} />;
+      goTab={goTab} openOrder={openOrder} reloadP={reloadP} ordersErr={oerr} onBell={openNotif} uiDesign={sellerUiDesign} />;
   } else if (tab === 'orders') {
     body = <SellerOrders shop={shop} os={os} load={load} selId={selId} setSel={setSelId} err0={oerr}
       hasMore={hasMore} loadMore={loadMore} />;
@@ -8485,7 +8496,10 @@ function AppContent() {
   }, [loadHomeCategories]);
   const loadBuyerHomeDesign = useCallback(async () => {
     try {
-      const rows = await api('/rest/v1/buyer_homepage_designs?select=id,name,config,version,published_at&status=eq.published&limit=1');
+      let rows = await api('/rest/v1/app_ui_designs?select=id,name,config,version,published_at&app_target=eq.buyer&screen_key=eq.home&status=eq.published&limit=1');
+      if (!Array.isArray(rows) || !rows.length) {
+        rows = await api('/rest/v1/buyer_homepage_designs?select=id,name,config,version,published_at&status=eq.published&limit=1');
+      }
       const next = Array.isArray(rows) && rows[0] && rows[0].config && Array.isArray(rows[0].config.sections) ? rows[0] : null;
       setHomeDesign((previous) => previous?.id === next?.id && previous?.version === next?.version ? previous : next);
       return next;
