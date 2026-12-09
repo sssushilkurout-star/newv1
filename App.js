@@ -1012,7 +1012,7 @@ function trs(v) {
 const trc = (c) => (Array.isArray(c) ? c.map((x) => (typeof x === 'string' ? trs(x) : x)) : trs(c));
 // Route every app-owned text node through the same language dictionary.
 // User-entered names are unchanged unless they exactly match a dictionary key.
-function RNText({ children, ...p }) { return <NativeText {...p}>{trc(children)}</NativeText>; }
+function RNText({ children, ...p }) { return <NativeText allowFontScaling={false} maxFontSizeMultiplier={1} {...p}>{trc(children)}</NativeText>; }
 function Text({ children, ...p }) { return <RNText allowFontScaling={false} maxFontSizeMultiplier={1} {...p}>{trc(children)}</RNText>; }
 function TextInput({ placeholder, ...p }) { return <RNTextInput allowFontScaling={false} maxFontSizeMultiplier={1} placeholder={trs(placeholder)} {...p} />; }
 
@@ -4864,7 +4864,7 @@ function SellerSetup({ onCreated, onCancel, defaultArea }) {
         <Text style={[s.sub, { marginTop: 5 }]}>Select every category that your shop sells. Buyers will find your shop under each selected category.</Text>
         <View style={{ marginTop: 14, backgroundColor: SURFACE, borderWidth: 1, borderColor: LINE, borderRadius: 14, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center' }}>
           <Ionicons name="search-outline" size={19} color={MUTE} />
-          <RNTextInput value={categoryQuery} onChangeText={setCategoryQuery} placeholder="Search categories" placeholderTextColor={MUTE}
+          <RNTextInput allowFontScaling={false} value={categoryQuery} onChangeText={setCategoryQuery} placeholder="Search categories" placeholderTextColor={MUTE}
             style={{ flex: 1, color: INK, paddingVertical: 12, paddingHorizontal: 9, fontSize: 15 }} />
           {!!categoryQuery && <TouchableOpacity onPress={() => setCategoryQuery('')}><Ionicons name="close-circle" size={19} color={MUTE} /></TouchableOpacity>}
         </View>
@@ -7390,7 +7390,7 @@ function TabBar({ tabs, cur, onPick, bottomInset = 0 }) {
               <Ionicons name={TAB_ICON_NAMES[ic] || "apps-outline"} size={25} color={cur === k ? BLUE : MUTE} />
               {!!badge && <View style={s.badge}><RNText style={s.badgeT}>{badge}</RNText></View>}
             </View>
-            <Text style={[s.tabT, cur === k && { color: BLUE, fontWeight: '900' }]}>{label}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={[s.tabT, cur === k && { color: BLUE, fontWeight: '900' }]}>{label}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -8096,83 +8096,14 @@ function SellerFees({ shop, onBack }) {
 }
 
 
-// ======================================================================
-// NEARKART BRAND SPLASH — same mark as the launcher app icon
-// ======================================================================
-function NearKartSplash() {
-  const logoScale = useRef(new Animated.Value(0.96)).current;
-  const logoOpacity = useRef(new Animated.Value(1)).current;
-  const ripple1 = useRef(new Animated.Value(0)).current;
-  const ripple2 = useRef(new Animated.Value(0)).current;
-  const ripple3 = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    Animated.parallel([
-      Animated.spring(logoScale, { toValue: 1, friction: 8, tension: 55, useNativeDriver: true }),
-    ]).start();
-
-    const makeRipple = (value, delay) => Animated.loop(
-      Animated.sequence([
-        Animated.delay(delay),
-        Animated.timing(value, { toValue: 1, duration: 1450, useNativeDriver: true }),
-        Animated.timing(value, { toValue: 0, duration: 0, useNativeDriver: true }),
-      ])
-    );
-
-    const ring1 = makeRipple(ripple1, 0);
-    const ring2 = makeRipple(ripple2, 480);
-    const ring3 = makeRipple(ripple3, 960);
-    ring1.start();
-    ring2.start();
-    ring3.start();
-
-    return () => {
-      ring1.stop();
-      ring2.stop();
-      ring3.stop();
-    };
-  }, []);
-
-  const rippleStyle = (value) => ({
-    position: 'absolute',
-    bottom: 17,
-    width: 132,
-    height: 34,
-    borderRadius: 100,
-    borderWidth: 2,
-    borderColor: '#22DDF2',
-    opacity: value.interpolate({ inputRange: [0, 1], outputRange: [0.78, 0] }),
-    transform: [{ scale: value.interpolate({ inputRange: [0, 1], outputRange: [0.72, 1.55] }) }],
-  });
-
-  return (
-    <View style={{ flex: 1, backgroundColor: '#073DBB', alignItems: 'center', justifyContent: 'center' }}>
-      <StatusBar barStyle="light-content" backgroundColor="#073DBB" />
-      <View style={{ width: 240, height: 230, alignItems: 'center', justifyContent: 'flex-start' }}>
-        <Animated.View style={{ opacity: logoOpacity, transform: [{ scale: logoScale }] }}>
-          <Image
-            source={require('./nearkart-icon.png')}
-            resizeMode="contain"
-            style={{ width: 176, height: 176 }}
-          />
-        </Animated.View>
-        <Animated.View pointerEvents="none" style={rippleStyle(ripple1)} />
-        <Animated.View pointerEvents="none" style={rippleStyle(ripple2)} />
-        <Animated.View pointerEvents="none" style={rippleStyle(ripple3)} />
-      </View>
-    </View>
-  );
-}
-
-// ======================================================================
-// ROOT APP
-// (no splash screen, no language screen at launch - language is chosen only in Profile)
-// ======================================================================
 const EMPTY_PROFILE = { name: '', phone: '', address: '', pincode: '' };
 
 // Full-screen animated wordmark. The native blue launch screen stays visible
 // while app data loads; then the wordmark and tagline animate before Home.
 function StartupBrandSplash({ onFinish, start }) {
+  const { width } = useWindowDimensions();
+  const titleSize = Math.min(56, Math.max(34, Math.round(width * 0.12)));
+  const tagSize = Math.min(13, Math.max(9, Math.round(width * 0.03)));
   const titleOpacity = useRef(new Animated.Value(0)).current;
   const titleScale = useRef(new Animated.Value(0.88)).current;
   const taglineOpacity = useRef(new Animated.Value(0)).current;
@@ -8226,30 +8157,17 @@ function StartupBrandSplash({ onFinish, start }) {
       justifyContent: 'center', paddingHorizontal: 28,
     }}>
       <StatusBar hidden />
-      <Animated.View style={{
-        alignItems: 'center',
-        opacity: titleOpacity,
-        transform: [{ scale: titleScale }],
-      }}>
-        <NativeText style={{
-          color: '#ffffff', fontSize: 46, fontWeight: '800',
-          letterSpacing: -1.5,
-          textShadowColor: 'rgba(0,0,0,0.22)',
-          textShadowOffset: { width: 0, height: 3 },
-          textShadowRadius: 10,
-        }}>
+      <Animated.View style={{ width: '100%', alignItems: 'center', opacity: titleOpacity, transform: [{ scale: titleScale }] }}>
+        <NativeText allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{
+          fontSize: titleSize, fontWeight: '800', letterSpacing: -1.5,
+          textShadowColor: 'rgba(0,0,0,0.22)', textShadowOffset: { width: 0, height: 3 }, textShadowRadius: 10 }}>
           <NativeText style={{ color: '#ffffff' }}>Near</NativeText><NativeText style={{ color: '#00C99A' }}>Kart</NativeText>
         </NativeText>
       </Animated.View>
-      <Animated.View style={{
-        marginTop: 18, opacity: taglineOpacity,
-        transform: [{ translateY: taglineY }],
-      }}>
-        <NativeText style={{
-          color: '#ffffff', fontSize: 11, fontWeight: '700',
-          letterSpacing: 1.35, textAlign: 'center',
-        }}>
-          YOUR NEIGHBOUR HOOD, YOUR MARKETPLACE
+      <Animated.View style={{ width: '100%', marginTop: 18, opacity: taglineOpacity, transform: [{ translateY: taglineY }] }}>
+        <NativeText allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
+          style={{ color: '#ffffff', fontSize: tagSize, fontWeight: '700', letterSpacing: 1.2, textAlign: 'center' }}>
+          YOUR NEIGHBOURHOOD, YOUR MARKETPLACE
         </NativeText>
       </Animated.View>
       <View style={{
