@@ -182,6 +182,7 @@ const KHATA = {
 let CATS = [];
 let SHOP_CATS = [];
 let PROD_CATS = [];
+let CATEGORY_UNIT_MAP = {};
 
 // Category-specific seller units. Keep common units as a safe fallback for newly added Admin categories.
 const DEFAULT_UNITS = ['piece', 'pack', 'box', 'set'];
@@ -215,6 +216,8 @@ const CATEGORY_UNITS = {
 const unitsForCategory = (category) => {
   const raw = String(category || '').trim().toLowerCase();
   const normalized = normalizeCategoryName(category);
+  const configured = CATEGORY_UNIT_MAP[normalized] || CATEGORY_UNIT_MAP[String(normalized).toLowerCase()];
+  if (Array.isArray(configured) && configured.length) return configured;
   const aliases = {
     sabzi: CATEGORY_UNITS['Fruits & Vegetables'],
     dairy: CATEGORY_UNITS['Dairy & Milk'],
@@ -8194,6 +8197,22 @@ function AppContent() {
     });
     return active;
   }, []);
+  const loadCategoryUnitOptions = useCallback(async () => {
+    try {
+      const rows = await api('/rest/v1/product_category_units?select=category_id,product_categories(name),product_units(name,is_active)&order=category_id.asc');
+      const map = {};
+      (Array.isArray(rows) ? rows : []).forEach((row) => {
+        const categoryName = row?.product_categories?.name;
+        const unitName = row?.product_units?.name;
+        if (!categoryName || !unitName || row?.product_units?.is_active === false) return;
+        const key = normalizeCategoryName(categoryName);
+        if (!map[key]) map[key] = [];
+        if (!map[key].includes(unitName)) map[key].push(unitName);
+      });
+      CATEGORY_UNIT_MAP = map;
+      setProductCategories((prev) => prev.slice());
+    } catch (e) { console.log('Category unit load error:', e?.message || e); }
+  }, []);
   // Buyer and seller category lists follow the active categories configured by Admin.
   // Admin image_url is used when an icon image is uploaded; otherwise use the unique white outline icon.
   CATS = productCategories.map((x) => ({
@@ -8455,6 +8474,7 @@ function AppContent() {
       const sloc = await store.get('loc');
       if (sloc) { try { setLoc(JSON.parse(sloc)); } catch (e) { /* ignore broken saved location */ } }
       try { await loadProductCategories(); } catch (e) { console.log('Category load error:', e); }
+      await loadCategoryUnitOptions();
       loadData(false);
       const ss = await sessionStore.get();
       if (ss) {
