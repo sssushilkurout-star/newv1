@@ -2595,7 +2595,67 @@ function BuyerSavedProducts({ title, items, onBack, onProduct, wishlistIds, onTo
   );
 }
 
-function Home({ categories = [], homeCategories = [], activeCategoryTab, setActiveCategoryTab, shops, products, loading, err, loc, onLoc, onShop, onProduct, onReload, onMenu, onBell,
+function HomeDesignSections({ design, categories, products, shops, onShop, onProduct, onCategory, wishlistIds, onToggleWishlist }) {
+  const sections = Array.isArray(design?.config?.sections) ? design.config.sections.filter((item) => item && item.enabled !== false) : [];
+  if (!sections.length) return null;
+  return (
+    <>
+      {sections.map((section, index) => {
+        const key = String(section.id || section.type + '-' + index);
+        const title = String(section.title || '').trim();
+        const subtitle = String(section.subtitle || '').trim();
+        const limit = Math.max(1, Math.min(12, Number(section.limit) || 8));
+        if (section.type === 'banner') return (
+          <View key={key} style={{ marginHorizontal: 14, marginTop: 13, borderRadius: 19, minHeight: 142, padding: 18, backgroundColor: section.background || '#123b70', overflow: 'hidden', justifyContent: 'center' }}>
+            {!!section.image_url && <Image source={{ uri: section.image_url }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%', opacity: 0.34 }} resizeMode="cover" />}
+            {!!title && <Text style={{ color: '#fff', fontSize: 22, fontWeight: '900' }}>{title}</Text>}
+            {!!subtitle && <Text style={{ color: '#fff', fontSize: 13, marginTop: 7, lineHeight: 19 }}>{subtitle}</Text>}
+          </View>
+        );
+        if (section.type === 'text') return (
+          <View key={key} style={{ marginHorizontal: 14, marginTop: 15, padding: 15, borderRadius: 15, backgroundColor: section.background || SURFACE, borderWidth: 1, borderColor: LINE }}>
+            {!!title && <Text style={[s.h, { marginBottom: 3 }]}>{title}</Text>}
+            {!!subtitle && <Text style={s.sub}>{subtitle}</Text>}
+          </View>
+        );
+        if (section.type === 'categories') return (
+          <View key={key} style={{ marginTop: 15 }}>
+            {!!title && <Text style={[s.h, { marginHorizontal: 14 }]}>{title}</Text>}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 5 }}>
+              {categories.map((item) => <Chip key={item.k} t={item.k} onPress={() => onCategory(item.k)} />)}
+            </ScrollView>
+          </View>
+        );
+        if (section.type === 'products') {
+          const list = products.filter((item) => !section.category || String(normalizeCategoryName(item.category)).toLowerCase() === String(normalizeCategoryName(section.category)).toLowerCase()).slice(0, limit);
+          return (
+            <View key={key} style={{ marginTop: 15 }}>
+              {!!title && <Text style={[s.h, { marginHorizontal: 14 }]}>{title}</Text>}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingHorizontal: 14 }}>
+                {list.map((item) => <ProductTile key={String(item.id)} p={item} onProduct={onProduct} saved={wishlistIds.includes(String(item.id))} onToggleWishlist={onToggleWishlist} />)}
+              </View>
+              {!list.length && <Text style={[s.sub, { marginHorizontal: 14 }]}>Products will appear here when available.</Text>}
+            </View>
+          );
+        }
+        if (section.type === 'shops') {
+          const list = shops.filter((item) => !section.category || shopCats(item).some((name) => String(name).toLowerCase() === String(section.category).toLowerCase())).slice(0, limit);
+          return (
+            <View key={key} style={{ marginTop: 15 }}>
+              {!!title && <Text style={[s.h, { marginHorizontal: 14 }]}>{title}</Text>}
+              <View style={{ paddingHorizontal: 14 }}>
+                {list.map((item) => <ShopMini key={String(item.id)} x={item} onPress={onShop} />)}
+              </View>
+            </View>
+          );
+        }
+        return null;
+      })}
+    </>
+  );
+}
+
+function Home({ categories = [], homeCategories = [], homeDesign = null, activeCategoryTab, setActiveCategoryTab, shops, products, loading, err, loc, onLoc, onShop, onProduct, onReload, onMenu, onBell,
   onProfile, onCats, onCat, bellCount, recentProducts = [], wishlistProducts = [], wishlistIds = [], onToggleWishlist, onWishlist, onAdd }) {
   const { width: windowWidth } = useWindowDimensions();
   const dealCardWidth = Math.min(230, Math.max(145, Math.floor((windowWidth - 40) / 2.15)));
@@ -2851,6 +2911,8 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
         </View>
       </View>
 
+      <HomeDesignSections design={homeDesign} categories={categories} products={products} shops={allLocationShops}
+        onShop={onShop} onProduct={onProduct} onCategory={onCat} wishlistIds={wishlistIds} onToggleWishlist={onToggleWishlist} />
       {fOpen && (
         <View style={s.card}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -8361,6 +8423,7 @@ function AppContent() {
   const [shopCategories, setShopCategories] = useState([]);
   const [productCategories, setProductCategories] = useState([]);
   const [homeCategories, setHomeCategories] = useState([]);
+  const [homeDesign, setHomeDesign] = useState(null);
   const loadHomeCategories = useCallback(async () => {
     try {
       const rows = await api('/rest/v1/home_categories?select=id,name,icon_name,image_url,is_active,sort_order&is_active=eq.true&order=sort_order.asc,name.asc');
@@ -8374,6 +8437,22 @@ function AppContent() {
     const timer = setInterval(() => { loadHomeCategories(); }, 30000);
     return () => clearInterval(timer);
   }, [loadHomeCategories]);
+  const loadBuyerHomeDesign = useCallback(async () => {
+    try {
+      const rows = await api('/rest/v1/buyer_homepage_designs?select=id,name,config,version,published_at&status=eq.published&limit=1');
+      const next = Array.isArray(rows) && rows[0] && rows[0].config && Array.isArray(rows[0].config.sections) ? rows[0] : null;
+      setHomeDesign((previous) => previous?.id === next?.id && previous?.version === next?.version ? previous : next);
+      return next;
+    } catch (e) {
+      console.log('Buyer home design load error:', e?.message || e);
+      return null;
+    }
+  }, []);
+  useEffect(() => {
+    loadBuyerHomeDesign();
+    const timer = setInterval(loadBuyerHomeDesign, 30000);
+    return () => clearInterval(timer);
+  }, [loadBuyerHomeDesign]);
   const loadShopCategories = useCallback(async () => {
     try {
       const rows = await api('/rest/v1/shop_categories?select=id,name,icon_name,image_url,is_active,sort_order&is_active=eq.true&order=sort_order.asc,name.asc');
@@ -8932,7 +9011,7 @@ function AppContent() {
       </ShopScreenErrorBoundary>
     );
   } else if (tab === 'home') {
-    body = <Home categories={CATS} homeCategories={homeCategories} activeCategoryTab={activeCategoryTab} setActiveCategoryTab={setActiveCategoryTab} shops={shops} products={products} loading={loading} err={err} loc={loc}
+    body = <Home categories={CATS} homeCategories={homeCategories} homeDesign={homeDesign} activeCategoryTab={activeCategoryTab} setActiveCategoryTab={setActiveCategoryTab} shops={shops} products={products} loading={loading} err={err} loc={loc}
       onLoc={() => setLocOpen(true)} onShop={(x) => openShop(x, activeCategoryTab === 'For You' ? null : activeCategoryTab)} onProduct={openProduct} onReload={loadData}
       onMenu={() => { setCatInit(null); pick('cats'); }} onBell={() => setPage('notif')} onProfile={() => pick('profile')}
       onCats={() => pick('cats')} onCat={openCat} bellCount={offerCount}
