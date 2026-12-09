@@ -107,8 +107,8 @@ import { Ionicons } from '@expo/vector-icons';
 
 // Keep typography visually consistent across Android devices with different
 // system font-size settings. Layouts remain responsive to each screen width.
-NativeText.defaultProps = { ...(NativeText.defaultProps || {}), maxFontSizeMultiplier: 1 };
-RNTextInput.defaultProps = { ...(RNTextInput.defaultProps || {}), maxFontSizeMultiplier: 1 };
+NativeText.defaultProps = { ...(NativeText.defaultProps || {}), allowFontScaling: false, maxFontSizeMultiplier: 1 };
+RNTextInput.defaultProps = { ...(RNTextInput.defaultProps || {}), allowFontScaling: false, maxFontSizeMultiplier: 1 };
 let APP_DIALOG_HANDLER = null;
 const Alert = {
   alert: (...args) => {
@@ -1013,8 +1013,8 @@ const trc = (c) => (Array.isArray(c) ? c.map((x) => (typeof x === 'string' ? trs
 // Route every app-owned text node through the same language dictionary.
 // User-entered names are unchanged unless they exactly match a dictionary key.
 function RNText({ children, ...p }) { return <NativeText {...p}>{trc(children)}</NativeText>; }
-function Text({ children, ...p }) { return <RNText maxFontSizeMultiplier={1} {...p}>{trc(children)}</RNText>; }
-function TextInput({ placeholder, ...p }) { return <RNTextInput maxFontSizeMultiplier={1} placeholder={trs(placeholder)} {...p} />; }
+function Text({ children, ...p }) { return <RNText allowFontScaling={false} maxFontSizeMultiplier={1} {...p}>{trc(children)}</RNText>; }
+function TextInput({ placeholder, ...p }) { return <RNTextInput allowFontScaling={false} maxFontSizeMultiplier={1} placeholder={trs(placeholder)} {...p} />; }
 
 // ======================================================================
 // SUPABASE (plain fetch, no extra package)
