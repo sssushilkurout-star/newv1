@@ -193,7 +193,7 @@ const CATEGORY_UNITS = {
   'Tea & Coffee': ['gram', 'kg', 'ml', 'litre', 'pack', 'box'],
   'Sweets & Snacks': ['piece', 'kg', 'gram', 'pack', 'box', 'dozen'],
   'Meat & Fish': ['kg', 'gram', 'piece', 'pack'],
-  'Restaurant & Food': ['plate', 'piece', 'pack', 'box', ' litre'],
+  'Restaurant & Food': ['plate', 'piece', 'pack', 'box', 'litre'],
   'Clothing': ['piece', 'pair', 'set', 'meter', 'size'],
   'Footwear': ['pair', 'piece', 'size', 'set'],
   'Mobile & Accessories': ['piece', 'set', 'box'],
@@ -212,7 +212,32 @@ const CATEGORY_UNITS = {
   'Flowers & Puja': ['piece', 'bunch', 'pack', 'box', 'kg'],
   'General/Multi-category': ['piece', 'kg', 'gram', 'litre', 'ml', 'pack', 'box', 'set'],
 };
-const unitsForCategory = (category) => CATEGORY_UNITS[normalizeCategoryName(category)] || DEFAULT_UNITS;
+const unitsForCategory = (category) => {
+  const raw = String(category || '').trim().toLowerCase();
+  const normalized = normalizeCategoryName(category);
+  const aliases = {
+    sabzi: CATEGORY_UNITS['Fruits & Vegetables'],
+    dairy: CATEGORY_UNITS['Dairy & Milk'],
+    electronics: CATEGORY_UNITS['Mobile & Accessories'],
+    beauty: CATEGORY_UNITS['Cosmetics & Beauty'],
+    home: CATEGORY_UNITS['Home & Kitchen'],
+    dryfruits: CATEGORY_UNITS.Grocery,
+    masale: CATEGORY_UNITS.Grocery,
+    'chicken-fish': CATEGORY_UNITS['Meat & Fish'],
+  };
+  return CATEGORY_UNITS[normalized] || aliases[String(normalized).toLowerCase()] ||
+    (raw.includes('fruit') || raw.includes('vegetable') ? CATEGORY_UNITS['Fruits & Vegetables'] :
+    raw.includes('dairy') || raw.includes('milk') ? CATEGORY_UNITS['Dairy & Milk'] :
+    raw.includes('mobile') || raw.includes('electronic') ? CATEGORY_UNITS['Mobile & Accessories'] :
+    raw.includes('cloth') || raw.includes('apparel') ? CATEGORY_UNITS.Clothing :
+    raw.includes('footwear') || raw.includes('shoe') ? CATEGORY_UNITS.Footwear :
+    raw.includes('meat') || raw.includes('fish') || raw.includes('chicken') ? CATEGORY_UNITS['Meat & Fish'] :
+    raw.includes('bakery') ? CATEGORY_UNITS.Bakery :
+    raw.includes('pharmacy') || raw.includes('medical') ? CATEGORY_UNITS['Medical & Pharmacy'] :
+    raw.includes('hardware') ? CATEGORY_UNITS.Hardware :
+    raw.includes('stationery') || raw.includes('book') ? CATEGORY_UNITS['Stationery & Book'] :
+    raw.includes('grocery') || raw.includes('kirana') || raw.includes('atta') || raw.includes('rice') ? CATEGORY_UNITS.Grocery : DEFAULT_UNITS);
+};
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 // a shop can sell many categories: they are stored as a comma-separated list
@@ -5811,7 +5836,7 @@ function ProductForm({ shop, product, masterProduct, onClose, onDone }) {
   const p = product;
   const sellerCategories = Array.from(new Set(shopCats(shop).map(normalizeCategoryName).filter((c) => SHOP_CATS.includes(c))));
   const [f, setF] = useState({
-    name: p ? p.name : (masterProduct && masterProduct.name ? masterProduct.name : ''), brand: p ? (p.brand_name || '') : (masterProduct && masterProduct.brand_name ? masterProduct.brand_name : ''), cat: p && sellerCategories.includes(normalizeCategoryName(p.category)) ? normalizeCategoryName(p.category) : (masterProduct && sellerCategories.includes(normalizeCategoryName(masterProduct.category)) ? normalizeCategoryName(masterProduct.category) : (sellerCategories[0] || '')),  unit: p ? p.unit : 'kg',
+    name: p ? p.name : (masterProduct && masterProduct.name ? masterProduct.name : ''), brand: p ? (p.brand_name || '') : (masterProduct && masterProduct.brand_name ? masterProduct.brand_name : ''), cat: p && sellerCategories.includes(normalizeCategoryName(p.category)) ? normalizeCategoryName(p.category) : (masterProduct && sellerCategories.includes(normalizeCategoryName(masterProduct.category)) ? normalizeCategoryName(masterProduct.category) : (sellerCategories[0] || '')),  unit: p ? p.unit : (unitsForCategory(masterProduct?.category || sellerCategories[0] || '')[0] || 'piece'),
     price: p ? num(Number(p.price)) : '', op: p && p.original_price ? num(Number(p.original_price)) : '',
     discount: p && p.discount_percent ? String(p.discount_percent) : '',
 offerUntil: p && p.offer_expires_at ? String(p.offer_expires_at).slice(0, 10) : '',
@@ -5961,7 +5986,7 @@ offer_expires_at: !useVariants && discount > 0 && offerUntil ? offerUntil : null
         <Text style={s.label}>Category (only categories selected for your shop)</Text>
         {sellerCategories.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>
-            {sellerCategories.map((c) => <Chip key={c} t={c} on={normalizeCategoryName(f.cat) === c} color={PURPLE} onPress={() => set('cat')(c)} />)}
+            {sellerCategories.map((c) => <Chip key={c} t={c} on={normalizeCategoryName(f.cat) === c} color={PURPLE} onPress={() => setF((x) => ({ ...x, cat: c, unit: unitsForCategory(c).includes(x.unit) ? x.unit : unitsForCategory(c)[0] }))} />)}
           </View>
         ) : <Text style={{ color: ORANGE, fontSize: 12, marginBottom: 10 }}>First add a category in More → Manage Your Shop.</Text>}
         <Text style={s.label}>Product photo (optional)</Text>
@@ -6139,7 +6164,7 @@ function BulkProductForm({ shop, items, onClose, onDone }) {
             <View style={{ flex: 1 }}><Text style={s.shopN}>{index + 1}. {x.name}</Text><Text style={s.sub}>{x.brand_name || 'Product'} · {x.category}</Text>{completedIds.includes(String(x.id)) && <Text style={{ color: GREEN, fontWeight: '800', fontSize: 11 }}>✓ Saved</Text>}</View>
           </View>
           <Text style={[s.label, { marginTop: 12 }]}>Shop category</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{categories.map(cat => <Chip key={cat} t={cat} on={x.category === cat} color={PURPLE} onPress={() => update(x.id, { category: cat })} />)}</View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{categories.map(cat => <Chip key={cat} t={cat} on={x.category === cat} color={PURPLE} onPress={() => update(x.id, { category: cat, unit: unitsForCategory(cat).includes(x.unit) ? x.unit : unitsForCategory(cat)[0] })} />)}</View>
           <Text style={s.label}>Unit</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{unitsForCategory(x.category).map(unit => <Chip key={unit} t={unit} on={x.unit === unit} onPress={() => update(x.id, { unit })} />)}</View>
           <View style={[s.rowB, { marginTop: 8 }]}><Text style={{ color: INK, fontWeight: '800' }}>Has variants?</Text><Switch value={x.useVariants} onValueChange={value => update(x.id, { useVariants: value })} trackColor={{ false: '#52647c', true: TEAL }} /></View>
