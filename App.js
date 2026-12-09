@@ -2336,7 +2336,7 @@ function FirstLoginTrustModal({ lang, onContinue }) {
   );
 }
 
-function AuthScreen({ role, onSession, onClose, onRider, initialForgot }) {
+function AuthScreen({ role, onSession, onClose, initialForgot }) {
   const seller = role === 'seller';
   const rider = role === 'rider';
   const [forgot, setForgot] = useState(!!initialForgot);
@@ -2355,7 +2355,6 @@ function AuthScreen({ role, onSession, onClose, onRider, initialForgot }) {
       ) : (
         <>
           <AuthBox role={role} onSession={onSession} onForgot={() => setForgot(true)} />
-          {seller && <View style={{ marginTop: 10 }}><Btn kind="o" t="Delivery Partner Login / Sign Up" onPress={onRider} /></View>}
         </>
       )}
       <View style={{ padding: 14 }}><Btn kind="o" t="Continue browsing" onPress={onClose} /></View>
@@ -4786,7 +4785,7 @@ function DeleteAccountPage({ onBack, onDeleted }) {
   );
 }
 
-function Profile({ session, needLogin, onPartner, onRider, onLogout, onDelete, onOrders, lang, onLang, profile, loc, onLoc,
+function Profile({ session, needLogin, onPartner, onLogout, onDelete, onOrders, lang, onLang, profile, loc, onLoc,
   onAddr, onSupport, onNotif, onKhata, onPrivacy, onWishlist, onRecent }) {
   const guest = !session;
   const display = profile.name || (session ? session.email : 'Guest');
@@ -4900,9 +4899,6 @@ function Profile({ session, needLogin, onPartner, onRider, onLogout, onDelete, o
                 alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
               <Text style={{ color: BLUE, fontWeight: '800', fontSize: 17 }}>Create a Shop Profile</Text>
               <RNText style={{ fontSize: 20 }}>🏡✏️</RNText>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={onRider} activeOpacity={0.85} style={{ paddingVertical: 13, marginTop: 8, alignItems: 'center', borderWidth: 1, borderColor: '#c9d8ef', borderRadius: 14 }}>
-              <Text style={{ color: BLUE, fontWeight: '800' }}>🛵 Delivery Partner Login / Sign Up</Text>
             </TouchableOpacity>
           </GradientBox>
         </View>
@@ -8397,7 +8393,7 @@ function AppContent() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: BG }}>
         <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
-        <AuthScreen role={authRole} onSession={onSession} onClose={() => setAuthRole(null)} onRider={() => setAuthRole('rider')} />
+        <AuthScreen role={authRole} onSession={onSession} onClose={() => setAuthRole(null)} />
       </SafeAreaView>
     );
   }
@@ -8495,7 +8491,7 @@ function AppContent() {
   } else if (tab === 'orders') {
     body = <BuyerOrders session={session} needLogin={needLogin} onReorder={reorder} />;
   } else {
-    body = <Profile session={session} needLogin={needLogin} onPartner={() => setAuthRole('seller')} onRider={() => setAuthRole('rider')}
+    body = <Profile session={session} needLogin={needLogin} onPartner={() => setAuthRole('seller')}
       onLogout={logout} onDelete={() => setPage('deleteAccount')} onOrders={() => pick('orders')} lang={lang} onLang={onLang} profile={profile}
       loc={loc} onLoc={() => setLocOpen(true)} onAddr={() => setPage('addr')}
       onSupport={() => setPage('support')} onNotif={() => setPage('notif')} onKhata={() => setPage('khata')}
