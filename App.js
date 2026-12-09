@@ -2599,6 +2599,7 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
   onProfile, onCats, onCat, bellCount, recentProducts = [], wishlistProducts = [], wishlistIds = [], onToggleWishlist, onWishlist, onAdd }) {
   const { width: windowWidth } = useWindowDimensions();
   const dealCardWidth = Math.min(230, Math.max(145, Math.floor((windowWidth - 40) / 2.15)));
+  const compactCardWidth = Math.min(210, Math.max(138, Math.round(windowWidth * 0.46)));
   const bannerImageHeight = Math.min(190, Math.max(128, Math.round(windowWidth * 0.43)));
   const bannerTitleSize = Math.min(24, Math.max(17, Math.round(windowWidth * 0.055)));
   const bannerIconSize = Math.min(64, Math.max(42, Math.round(windowWidth * 0.15)));
@@ -2947,7 +2948,7 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
             <TouchableOpacity onPress={() => onWishlist('recent')}><Text style={s.link}>View All →</Text></TouchableOpacity>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingBottom: 2 }}>
-            {visibleRecentProducts.slice(0, 8).map((p) => <ProductTile key={'recent'+p.id} p={p} cardWidth={166}
+            {visibleRecentProducts.slice(0, 8).map((p) => <ProductTile key={'recent'+p.id} p={p} cardWidth={compactCardWidth}
               onProduct={onProduct} saved={wishlistIds.includes(String(p.id))} onToggleWishlist={onToggleWishlist} onQuickAdd={quickAddProduct} />)}
           </ScrollView>
         </>}
@@ -2960,7 +2961,7 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
             {hasShoppingInterests ? 'Picked from categories you save and explore, at shops delivering to your location.' : 'Popular discounted products from shops delivering to your location.'}
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 14, paddingBottom: 4 }}>
-            {smartLocalDeals.map((p) => <ProductTile key={'smart-local-' + p.id} p={p} cardWidth={166} onProduct={onProduct}
+            {smartLocalDeals.map((p) => <ProductTile key={'smart-local-' + p.id} p={p} cardWidth={compactCardWidth} onProduct={onProduct}
               popular={popularProductIds.includes(String(p.id))} saved={wishlistIds.includes(String(p.id))}
               onToggleWishlist={onToggleWishlist} onQuickAdd={quickAddProduct} />)}
           </ScrollView>
