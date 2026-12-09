@@ -3663,15 +3663,29 @@ function khataUsable(a) {
     Number.isFinite(available) && available > 0.005 &&
     a.limit_expired !== true && expiry > Date.now();
 }
+// Keep recently fetched shop delivery fees in memory so revisiting the cart
+// does not block checkout on the same network request every time.
+const DELIVERY_FEES_CACHE = new Map();
+const DELIVERY_FEES_CACHE_TTL = 2 * 60 * 1000;
+
 function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setProfile, syncProfile, shopGroups = [], onSelectShop, loc, onLocFresh }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [dtype, setDtype] = useState('delivery'); // 'delivery' | 'pickup'
   const [pay, setPay] = useState('cod');   
-  const [deliveryFees, setDeliveryFees] = useState([]);
-  const [feesLoading, setFeesLoading] = useState(false);
+  const [deliveryFees, setDeliveryFees] = useState(() => {
+    const cached = cart?.shop?.id ? DELIVERY_FEES_CACHE.get(String(cart.shop.id)) : null;
+    return cached?.rows || [];
+  });
+  const [feesLoading, setFeesLoading] = useState(() => {
+    const cached = cart?.shop?.id ? DELIVERY_FEES_CACHE.get(String(cart.shop.id)) : null;
+    return !cached;
+  });
   const [feesError, setFeesError] = useState('');
-  const [feesFor, setFeesFor] = useState(null);   // shop id the loaded fees belong to
+  const [feesFor, setFeesFor] = useState(() => {
+    const cached = cart?.shop?.id ? DELIVERY_FEES_CACHE.get(String(cart.shop.id)) : null;
+    return cached ? cart.shop.id : null;
+  });   // shop id the loaded fees belong to
   const [feesTick, setFeesTick] = useState(0);    // bump to retry loading the fees
   const [utr, setUtr] = useState('');
   const [pinfo, setPinfo] = useState(null);
@@ -3683,12 +3697,33 @@ function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setPro
   const shopId = cart && cart.shop ? cart.shop.id : null;
   useEffect(() => {
     let dead = false;
-    setDeliveryFees([]); setFeesError(''); setFeesFor(null);
-    if (!shopId) return undefined;
-    setFeesLoading(true);
+    if (!shopId) {
+      setDeliveryFees([]); setFeesError(''); setFeesFor(null); setFeesLoading(false);
+      return undefined;
+    }
+    const key = String(shopId);
+    const cached = DELIVERY_FEES_CACHE.get(key);
+    const cacheFresh = !!(cached && Date.now() - cached.savedAt < DELIVERY_FEES_CACHE_TTL);
+    if (cached) {
+      // Render the known fee immediately; refresh quietly in the background.
+      setDeliveryFees(cached.rows);
+      setFeesFor(shopId);
+      setFeesError('');
+      setFeesLoading(false);
+    } else {
+      setDeliveryFees([]);
+      setFeesFor(null);
+      setFeesLoading(true);
+      setFeesError('');
+    }
+    if (cacheFresh && feesTick === 0) return () => { dead = true; };
     newRpc('shop_fees_get', { p_shop_id: shopId })
-      .then((r) => { if (!dead) { setDeliveryFees(unwrapList(r)); setFeesFor(shopId); } })
-      .catch((e) => { if (!dead) setFeesError(errMsg(e)); })
+      .then((r) => {
+        const rows = unwrapList(r);
+        DELIVERY_FEES_CACHE.set(key, { rows, savedAt: Date.now() });
+        if (!dead) { setDeliveryFees(rows); setFeesFor(shopId); setFeesError(''); }
+      })
+      .catch((e) => { if (!dead && !cached) setFeesError(errMsg(e)); })
       .finally(() => { if (!dead) setFeesLoading(false); });
     return () => { dead = true; };
   }, [shopId, feesTick]);
