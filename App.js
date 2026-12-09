@@ -6427,8 +6427,14 @@ function SellerProducts({ shop, setShop, products, reloadP, productsLoading, add
   const stockOf = (p) => Object.prototype.hasOwnProperty.call(variantStock, String(p.id)) ? Number(variantStock[String(p.id)]) : Number(p.online_qty);
   const hasVariants = (p) => Object.prototype.hasOwnProperty.call(variantStock, String(p.id));
   const stat = (p) => { if (p.active === false) return 'inactive'; const n = stockOf(p); return n <= 0 ? 'out' : n <= Number(p.low_alert || 5) ? 'low' : 'in'; };
-  // products are already scoped to this shop by the parent query; keep legacy rows visible even before they receive category IDs.
+  // Products are scoped to this seller's shop. Only show Admin-defined Product Categories
+  // that are actually used by this shop's products, and respect the selected Shop Category.
   const visibleProducts = products;
+  const availableProductCategoryRows = productCategoryRows.filter(row =>
+    (catFilter === 'all' || String(row.shop_category_id) === String(shopCategoryRows.find(sc => normalizeCategoryName(sc.name) === catFilter)?.id || '')) &&
+    visibleProducts.some(p => String(p.product_category_id || '') === String(row.id) &&
+      String(p.shop_category_id || '') === String(row.shop_category_id))
+  );
   const list = visibleProducts.filter((p) => (!q || matchText((p.name || '') + ' ' + (p.category || '') + ' ' + (productCategoryRows.find(x => String(x.id) === String(p.product_category_id))?.name || ''), q)) &&
     (catFilter === 'all' || (p.shop_category_id ? normalizeCategoryName(shopCategoryRows.find(x => String(x.id) === String(p.shop_category_id))?.name || '') === catFilter : normalizeCategoryName(p.category) === catFilter)) &&
     (productCatFilter === 'all' || String(p.product_category_id || '') === String(productCatFilter)) && (fl === 'all' || stat(p) === fl));
@@ -6482,7 +6488,7 @@ function SellerProducts({ shop, setShop, products, reloadP, productsLoading, add
           )}
           <Text style={[s.label, { marginTop: 12 }]}>Filter by Shop Category</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <Chip t="All categories" on={catFilter === 'all'} color={PURPLE} onPress={() => setCatFilter('all')} />
+            <Chip t="All categories" on={catFilter === 'all'} color={PURPLE} onPress={() => { setCatFilter('all'); setProductCatFilter('all'); }} />
             {sellerCategories.map((c) => (
               <Chip key={c} t={c} on={catFilter === c} color={PURPLE} onPress={() => { setCatFilter(c); setProductCatFilter('all'); }} />
             ))}
@@ -6490,7 +6496,7 @@ function SellerProducts({ shop, setShop, products, reloadP, productsLoading, add
           <Text style={[s.label, { marginTop: 10 }]}>Filter by Product Category</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             <Chip t="All product categories" on={productCatFilter === 'all'} color={TEAL} onPress={() => setProductCatFilter('all')} />
-            {productCategoryRows.filter(row => catFilter === 'all' || String(row.shop_category_id) === String(shopCategoryRows.find(sc => normalizeCategoryName(sc.name) === catFilter)?.id || '')).map(row => <Chip key={row.id} t={row.name} on={String(productCatFilter) === String(row.id)} color={TEAL} onPress={() => setProductCatFilter(row.id)} />)}
+            {availableProductCategoryRows.map(row => <Chip key={row.id} t={row.name} on={String(productCatFilter) === String(row.id)} color={TEAL} onPress={() => setProductCatFilter(row.id)} />)}
           </ScrollView>
         </View>
 
