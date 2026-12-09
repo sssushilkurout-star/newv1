@@ -4692,6 +4692,7 @@ function SellerSetup({ onCreated, onCancel, defaultArea }) {
   };
   const visibleShopCategories = SHOP_CATS.filter((c) => String(c).toLowerCase().includes(categoryQuery.trim().toLowerCase()));
   return step === 1 ? (
+    <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1, backgroundColor: BG }} contentContainerStyle={{ paddingBottom: 20 }}>
     <View style={s.card}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text style={s.h}>Shop Details</Text>
@@ -4715,6 +4716,7 @@ function SellerSetup({ onCreated, onCancel, defaultArea }) {
       <Btn t="Continue · Choose Categories →" onPress={() => { if (validateDetails()) setStep(2); }} disabled={busy || locBusy} style={{ marginTop: 8, minHeight: 50 }} />
       {!!onCancel && <View style={{ marginTop: 8 }}><Btn kind="o" t="Log Out" onPress={onCancel} /></View>}
     </View>
+    </ScrollView>
   ) : (
     <View style={{ flex: 1, backgroundColor: BG }}>
       <View style={{ paddingHorizontal: 16, paddingTop: 18, paddingBottom: 14 }}>
@@ -4770,7 +4772,7 @@ function SellerSetup({ onCreated, onCancel, defaultArea }) {
 
 function SellerSetupScreen({ defaultArea, onCreated, onLogout, loadErr }) {
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: BG }}>
+    <View style={{ flex: 1, backgroundColor: BG }}>
       <View style={[s.head, { paddingBottom: 24, backgroundColor: PURPLE }]}>
         <Logo size={28} />
         <Text style={[s.headT, { marginTop: 12 }]}>Establish Your Local Business Presence</Text>
@@ -4778,8 +4780,7 @@ function SellerSetupScreen({ defaultArea, onCreated, onLogout, loadErr }) {
       </View>
       <Msg t={loadErr} />
       <SellerSetup defaultArea={defaultArea} onCreated={onCreated} onCancel={onLogout} />
-      <View style={{ height: 30 }} />
-    </ScrollView>
+    </View>
   );
 }
 // ======================================================================
