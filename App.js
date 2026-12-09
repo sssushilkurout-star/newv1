@@ -2472,6 +2472,8 @@ function ShopMini({ x, onPress, popular }) {
   );
 }
 function ProductTile({ p, onProduct, popular, saved, onToggleWishlist, cardWidth, onQuickAdd }) {
+  const { width: screenWidth } = useWindowDimensions();
+  const responsiveCardWidth = cardWidth || Math.min(230, Math.max(138, Math.floor((screenWidth - 40) / 2)));
   const out = !inStock(p), deal = isProductDealLive(p), pct = productDiscountPercent(p), original = Number(p.original_price || 0);
   const [imageBad, setImageBad] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
@@ -2520,9 +2522,9 @@ function ProductTile({ p, onProduct, popular, saved, onToggleWishlist, cardWidth
     ]).start();
   };
   return (
-    <Animated.View style={{ width: cardWidth || '48.5%', opacity: cardOpacity, transform: [{ translateY: cardY }] }}>
+    <Animated.View style={{ width: responsiveCardWidth, opacity: cardOpacity, transform: [{ translateY: cardY }] }}>
       <Animated.View style={{ transform: [{ scale: pressScale }] }}>
-        <TouchableOpacity style={[s.pcard, { width: '100%' }]} onPress={() => onProduct(p)}
+        <TouchableOpacity style={[s.pcard, { width: '100%', marginHorizontal: 0, padding: screenWidth < 350 ? 9 : 12 }]} onPress={() => onProduct(p)}
           onPressIn={() => Animated.spring(pressScale, { toValue: 0.98, speed: 35, bounciness: 3, useNativeDriver: true }).start()}
           onPressOut={() => Animated.spring(pressScale, { toValue: 1, speed: 28, bounciness: 4, useNativeDriver: true }).start()}
           activeOpacity={1}>
@@ -2596,7 +2598,10 @@ function BuyerSavedProducts({ title, items, onBack, onProduct, wishlistIds, onTo
 function Home({ categories = [], homeCategories = [], activeCategoryTab, setActiveCategoryTab, shops, products, loading, err, loc, onLoc, onShop, onProduct, onReload, onMenu, onBell,
   onProfile, onCats, onCat, bellCount, recentProducts = [], wishlistProducts = [], wishlistIds = [], onToggleWishlist, onWishlist, onAdd }) {
   const { width: windowWidth } = useWindowDimensions();
-  const dealCardWidth = Math.floor((windowWidth - 28) / 2.25);
+  const dealCardWidth = Math.min(230, Math.max(145, Math.floor((windowWidth - 40) / 2.15)));
+  const bannerImageHeight = Math.min(190, Math.max(128, Math.round(windowWidth * 0.43)));
+  const bannerTitleSize = Math.min(24, Math.max(17, Math.round(windowWidth * 0.055)));
+  const bannerIconSize = Math.min(64, Math.max(42, Math.round(windowWidth * 0.15)));
   const [q, setQ] = useState('');
   const [bi, setBi] = useState(0);
   const [fOpen, setFOpen] = useState(false);
@@ -2890,13 +2895,13 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
 
       {!filtering && (
         <TouchableOpacity activeOpacity={sl.shop ? 0.8 : 1} onPress={() => sl.shop && onShop(sl.shop)}
-          style={[s.banner, { opacity: bannerOpacity }]}>
+          style={[s.banner, { opacity: bannerOpacity, padding: windowWidth < 350 ? 12 : 18 }]}>
           {sl.image ? (
-            <View style={{ width: '100%', height: 178, borderRadius: 16, overflow: 'hidden', backgroundColor: '#102b4d' }}>
+            <View style={{ width: '100%', height: bannerImageHeight, borderRadius: 16, overflow: 'hidden', backgroundColor: '#102b4d' }}>
               <Image source={{ uri: sl.image }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
               <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: 'rgba(5,18,38,0.68)' }}>
-                <RNText style={{ color: '#fff', fontWeight: '900', fontSize: 16 }} numberOfLines={1}>{sl.t1} · {sl.t2}</RNText>
-                <RNText style={{ color: '#e5efff', fontSize: 11 }} numberOfLines={1}>{sl.d}</RNText>
+                <RNText style={{ color: '#fff', fontWeight: '900', fontSize: Math.min(16, Math.max(12, windowWidth * 0.038)) }} numberOfLines={1} adjustsFontSizeToFit>{sl.t1} · {sl.t2}</RNText>
+                <RNText style={{ color: '#e5efff', fontSize: Math.min(11, Math.max(9, windowWidth * 0.027)) }} numberOfLines={1} adjustsFontSizeToFit>{sl.d}</RNText>
               </View>
               <View style={{ position: 'absolute', bottom: 7, right: 10, flexDirection: 'row', gap: 5 }}>
                 {slides.map((_, i) => <View key={i} style={{ height: 5, width: i === cur ? 18 : 5, borderRadius: 3, backgroundColor: i === cur ? '#fff' : '#aab7ca' }} />)}
@@ -2905,14 +2910,14 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
           ) : (
             <>
               <View style={{ flex: 1 }}>
-                <RNText style={{ fontSize: 24, fontWeight: '800', color: '#f3f7ff' }} numberOfLines={1}>{sl.shop ? sl.t1 : trs(sl.t1)}</RNText>
-                <RNText style={{ fontSize: 24, fontWeight: '800', color: GREEN }} numberOfLines={1}>{sl.shop ? sl.t2 : trs(sl.t2)}</RNText>
-                <RNText style={{ color: '#c3d8e9', marginTop: 4 }} numberOfLines={1}>{sl.shop ? sl.d : trs(sl.d)}</RNText>
+                <RNText style={{ fontSize: bannerTitleSize, fontWeight: '800', color: '#f3f7ff', flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit>{sl.shop ? sl.t1 : trs(sl.t1)}</RNText>
+                <RNText style={{ fontSize: bannerTitleSize, fontWeight: '800', color: GREEN, flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit>{sl.shop ? sl.t2 : trs(sl.t2)}</RNText>
+                <RNText style={{ color: '#c3d8e9', marginTop: 4, flexShrink: 1, fontSize: Math.min(14, Math.max(10, windowWidth * 0.034)) }} numberOfLines={2} adjustsFontSizeToFit>{sl.shop ? sl.d : trs(sl.d)}</RNText>
                 <View style={{ flexDirection: 'row', gap: 6, marginTop: 12 }}>
                   {slides.map((_, i) => <View key={i} style={{ height: 6, width: i === cur ? 26 : 6, borderRadius: 3, backgroundColor: i === cur ? BLUE : '#c3cde2' }} />)}
                 </View>
               </View>
-              <Ionicons name="cart-outline" size={64} color="#72e4f3" />
+              <Ionicons name="cart-outline" size={bannerIconSize} color="#72e4f3" />
             </>
           )}
         </TouchableOpacity>
@@ -7381,16 +7386,19 @@ const TAB_ICON_NAMES = {
   '🗂️': 'grid-outline', '🛒': 'cart-outline', '👤': 'person-outline',
 };
 function TabBar({ tabs, cur, onPick, bottomInset = 0 }) {
+  const { width: screenWidth } = useWindowDimensions();
+  const iconSize = Math.min(25, Math.max(20, Math.round(screenWidth * 0.064)));
+  const labelSize = screenWidth < 350 ? 9 : 10;
   return (
-    <View style={[s.tabbarOuter, { paddingBottom: Math.max(bottomInset, 10) }]}>
+    <View style={[s.tabbarOuter, { paddingHorizontal: screenWidth < 350 ? 7 : 12, paddingBottom: Math.max(bottomInset, 10) }]}>
       <View style={s.tabbar}>
         {tabs.map(([k, ic, label, badge]) => (
           <TouchableOpacity key={k} style={[s.tab, cur === k && s.tabOn]} onPress={() => onPick(k)} activeOpacity={0.8}>
             <View style={s.tabIconWrap}>
-              <Ionicons name={TAB_ICON_NAMES[ic] || "apps-outline"} size={25} color={cur === k ? BLUE : MUTE} />
+              <Ionicons name={TAB_ICON_NAMES[ic] || "apps-outline"} size={iconSize} color={cur === k ? BLUE : MUTE} />
               {!!badge && <View style={s.badge}><RNText style={s.badgeT}>{badge}</RNText></View>}
             </View>
-            <Text numberOfLines={1} adjustsFontSizeToFit style={[s.tabT, cur === k && { color: BLUE, fontWeight: '900' }]}>{label}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[s.tabT, { fontSize: labelSize }, cur === k && { color: BLUE, fontWeight: '900' }]}>{label}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -8101,8 +8109,8 @@ const EMPTY_PROFILE = { name: '', phone: '', address: '', pincode: '' };
 // Full-screen animated wordmark. The native blue launch screen stays visible
 // while app data loads; then the wordmark and tagline animate before Home.
 function StartupBrandSplash({ onFinish, start }) {
-  const { width } = useWindowDimensions();
-  const titleSize = Math.min(56, Math.max(34, Math.round(width * 0.12)));
+  const { width, height } = useWindowDimensions();
+  const titleSize = Math.min(56, Math.max(30, Math.round(Math.min(width * 0.12, height * 0.075))));
   const tagSize = Math.min(13, Math.max(9, Math.round(width * 0.03)));
   const titleOpacity = useRef(new Animated.Value(0)).current;
   const titleScale = useRef(new Animated.Value(0.88)).current;
@@ -8154,7 +8162,7 @@ function StartupBrandSplash({ onFinish, start }) {
   return (
     <View style={{
       flex: 1, backgroundColor: '#073dbb', alignItems: 'center',
-      justifyContent: 'center', paddingHorizontal: 28,
+      justifyContent: 'center', paddingHorizontal: Math.max(18, Math.min(32, width * 0.07)),
     }}>
       <StatusBar hidden />
       <Animated.View style={{ width: '100%', alignItems: 'center', opacity: titleOpacity, transform: [{ scale: titleScale }] }}>
@@ -9016,7 +9024,7 @@ const s = StyleSheet.create({
   arrow: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#e8f0ff', alignItems: 'center',
     justifyContent: 'center' },
   pcard: { width: '48.5%', backgroundColor: SURFACE, borderRadius: 16, borderWidth: 1, borderColor: LINE,
-    padding: 12, marginBottom: 12, shadowColor: '#0b1b35', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+    padding: 12, marginHorizontal: 0, marginBottom: 12, shadowColor: '#0b1b35', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
   tile: { width: '23%', paddingVertical: 12, borderRadius: 16, alignItems: 'center', marginBottom: 10 },
   tileT: { fontSize: 11, fontWeight: '700', color: INK, marginTop: 4 },
   banner: { marginHorizontal: 14, marginTop: 12, backgroundColor: '#103d58', borderWidth: 1, borderColor: '#1b8c91', flexDirection: 'row',
