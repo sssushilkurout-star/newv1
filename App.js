@@ -99,7 +99,7 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   Animated, View, Text as NativeText, TextInput as RNTextInput, ScrollView, TouchableOpacity, StyleSheet,
-  SafeAreaView, StatusBar, RefreshControl, Modal, Alert as NativeAlert, Vibration, Image,
+  SafeAreaView, StatusBar, RefreshControl, Modal, Alert as NativeAlert, Vibration, Image, AppState,
   Linking, Share, Switch, KeyboardAvoidingView, Platform, useWindowDimensions,
 } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8650,13 +8650,28 @@ function AppContent() {
       const seenTrust = await store.get('buyer_first_login_trust_v1');
       if (!seenTrust) setShowFirstLoginTrust(true);
     }
+    // Register the device for remote pushes before shop bootstrap. A slow or
+    // failing shop load must never prevent seller order-alert registration.
+    registerPushToken().catch((e) => console.warn('[NearKart] Push token registration failed:', e?.message || e));
     if (seller) await loadMyShop();
-    registerPushToken().catch(() => {});
   };
   const onSession = async (sess) => {
     await enterSession(sess, authRole, true);
     setAuthRole(null);
   };
+
+  // Re-register on every authenticated session and whenever Android returns
+  // the app to the foreground. This repairs missing/stale seller device tokens.
+  useEffect(() => {
+    if (!session?.uid) return;
+    registerPushToken().catch((e) => console.warn('[NearKart] Push token registration failed:', e?.message || e));
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && SESSION?.uid) {
+        registerPushToken().catch((e) => console.warn('[NearKart] Push token refresh failed:', e?.message || e));
+      }
+    });
+    return () => subscription.remove();
+  }, [session?.uid]);
 
   // ---------- startup ----------
   useEffect(() => {
