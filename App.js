@@ -6141,14 +6141,35 @@ function MasterProductPicker({ products, shopCategories, onClose, onSelectMany, 
 // ---------- Seller: bulk product entry (one vertical form for many products) ----------
 function BulkProductForm({ shop, items, onClose, onDone }) {
   const categories = Array.from(new Set(shopCats(shop).map(normalizeCategoryName).filter(c => SHOP_CATS.includes(c))));
+  const [shopCategoryRows, setShopCategoryRows] = useState([]);
+  const [productCategoryRows, setProductCategoryRows] = useState([]);
   const [rows, setRows] = useState(() => (items || []).map(item => ({
-    ...item, category: categories.includes(normalizeCategoryName(item.category)) ? normalizeCategoryName(item.category) : (categories[0] || ''),
+    ...item, shop_category_id: '', product_category_id: '', category: categories.includes(normalizeCategoryName(item.category)) ? normalizeCategoryName(item.category) : (categories[0] || ''),
     unit: (unitsForCategory(categories.includes(normalizeCategoryName(item.category)) ? normalizeCategoryName(item.category) : (categories[0] || ''))[0] || 'piece'), price: '', online_qty: '0', shop_qty: '0', useVariants: false,
     variants: [{ variant_label: '', price: '', online_qty: '0', shop_qty: '0', unit: 'kg' }],
   })));
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [completedIds, setCompletedIds] = useState([]);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const [links, cats] = await Promise.all([
+          api('/rest/v1/shop_shop_categories?select=shop_category_id,shop_categories(id,name,is_active)&shop_id=eq.' + encodeURIComponent(shop.id)),
+          api('/rest/v1/product_categories?select=id,name,shop_category_id,is_active&is_active=eq.true&order=sort_order.asc,name.asc')
+        ]);
+        if (!live) return;
+        const activeLinks = (Array.isArray(links) ? links : []).map(x => x.shop_categories).filter(x => x && x.is_active !== false);
+        setShopCategoryRows(activeLinks); setProductCategoryRows(Array.isArray(cats) ? cats : []);
+        setRows(old => old.map(x => {
+          const parent = activeLinks.find(y => normalizeCategoryName(y.name) === normalizeCategoryName(x.category));
+          return { ...x, shop_category_id: parent?.id || '', product_category_id: '' };
+        }));
+      } catch (e) { setMsg('Categories load nahi hui: ' + errMsg(e)); }
+    })();
+    return () => { live = false; };
+  }, [shop.id]);
   const update = (id, patch) => setRows(old => old.map(x => String(x.id) === String(id) ? { ...x, ...patch } : x));
   const updateVariant = (id, index, patch) => setRows(old => old.map(x => String(x.id) === String(id) ? {
     ...x, variants: x.variants.map((v, i) => i === index ? { ...v, ...patch } : v)
@@ -6157,7 +6178,7 @@ function BulkProductForm({ shop, items, onClose, onDone }) {
     if (busy) return;
     for (const x of rows) {
       if (!x.name || !(Number(x.price) > 0 && Number.isFinite(Number(x.price))) && !x.useVariants) { setMsg('Har product ka valid price enter karo.'); return; }
-      if (!categories.includes(normalizeCategoryName(x.category))) { setMsg('Har product ke liye valid shop category select karo.'); return; }
+      if (!categories.includes(normalizeCategoryName(x.category)) || !x.shop_category_id || !x.product_category_id || !productCategoryRows.some(pc => String(pc.id) === String(x.product_category_id) && String(pc.shop_category_id) === String(x.shop_category_id))) { setMsg(x.name + ': Shop Category aur uske andar Product Category select karo.'); return; }
       if (!x.useVariants && (!Number.isFinite(Number(x.online_qty)) || Number(x.online_qty) < 0 || !Number.isFinite(Number(x.shop_qty)) || Number(x.shop_qty) < 0)) { setMsg('Stock zero ya usse zyada hona chahiye.'); return; }
       if (x.useVariants && (!x.variants.length || x.variants.some(v => !String(v.variant_label || '').trim() || !(Number(v.price) > 0) || !Number.isFinite(Number(v.online_qty)) || Number(v.online_qty) < 0 || !Number.isFinite(Number(v.shop_qty)) || Number(v.shop_qty) < 0))) { setMsg(x.name + ': har variant ka name, price aur stock sahi bharo.'); return; }
     }
@@ -6168,7 +6189,7 @@ function BulkProductForm({ shop, items, onClose, onDone }) {
       for (const x of pendingRows) {
         const firstPrice = x.useVariants ? Number(x.variants[0].price) : Number(x.price);
         const product = {
-          name: String(x.name).trim(), brand_name: x.brand_name || null, category: normalizeCategoryName(x.category),
+          name: String(x.name).trim(), brand_name: x.brand_name || null, category: normalizeCategoryName(x.category), shop_category_id: x.shop_category_id, product_category_id: x.product_category_id,
           unit: x.unit || 'piece', price: firstPrice, original_price: null, discount_percent: 0,
           offer_expires_at: null, description: null, image_url: x.image_url || null, low_alert: 5, active: true,
           online_qty: x.useVariants ? 0 : Number(x.online_qty), shop_qty: x.useVariants ? 0 : Number(x.shop_qty),
@@ -6201,8 +6222,10 @@ function BulkProductForm({ shop, items, onClose, onDone }) {
             <Photo url={x.image_url} name={x.name} size={52} />
             <View style={{ flex: 1 }}><Text style={s.shopN}>{index + 1}. {x.name}</Text><Text style={s.sub}>{x.brand_name || 'Product'} · {x.category}</Text>{completedIds.includes(String(x.id)) && <Text style={{ color: GREEN, fontWeight: '800', fontSize: 11 }}>✓ Saved</Text>}</View>
           </View>
-          <Text style={[s.label, { marginTop: 12 }]}>Shop category</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{categories.map(cat => <Chip key={cat} t={cat} on={x.category === cat} color={PURPLE} onPress={() => update(x.id, { category: cat, unit: unitsForCategory(cat).includes(x.unit) ? x.unit : unitsForCategory(cat)[0] })} />)}</View>
+          <Text style={[s.label, { marginTop: 12 }]}>Shop Category</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{shopCategoryRows.map(cat => <Chip key={cat.id} t={cat.name} on={String(x.shop_category_id) === String(cat.id)} color={PURPLE} onPress={() => update(x.id, { category: normalizeCategoryName(cat.name), shop_category_id: cat.id, product_category_id: '', unit: unitsForCategory(cat.name)[0] || x.unit })} />)}</View>
+          <Text style={s.label}>Product Category</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{productCategoryRows.filter(pc => String(pc.shop_category_id) === String(x.shop_category_id)).map(pc => <Chip key={pc.id} t={pc.name} on={String(x.product_category_id) === String(pc.id)} color={TEAL} onPress={() => update(x.id, { product_category_id: pc.id })} />)}</View>
           <Text style={s.label}>Unit</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{unitsForCategory(x.category).map(unit => <Chip key={unit} t={unit} on={x.unit === unit} onPress={() => update(x.id, { unit })} />)}</View>
           <View style={[s.rowB, { marginTop: 8 }]}><Text style={{ color: INK, fontWeight: '800' }}>Has variants?</Text><Switch value={x.useVariants} onValueChange={value => update(x.id, { useVariants: value })} trackColor={{ false: '#52647c', true: TEAL }} /></View>
