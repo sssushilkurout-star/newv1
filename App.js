@@ -4601,6 +4601,8 @@ function SellerSetup({ onCreated, onCancel, defaultArea }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [pbusy, setPbusy] = useState(false);
+  const [step, setStep] = useState(1);
+  const [categoryQuery, setCategoryQuery] = useState('');
   const lock = useRef(false);
   const useCurrentLocation = async () => {
     if (locBusy || busy) return;
@@ -4676,9 +4678,26 @@ function SellerSetup({ onCreated, onCancel, defaultArea }) {
     } catch (e) { setMsg(errMsg(e)); }
     lock.current = false; setBusy(false);
   };
-  return (
+  const validateDetails = () => {
+    if (!f.name.trim() || !f.owner.trim() || !f.area.trim() || !/^\d{10}$/.test(f.phone.trim()) || !/^\d{6}$/.test(f.pincode.trim())) {
+      setMsg('Enter shop name, owner, 10-digit phone, area and valid 6-digit PIN Code');
+      return false;
+    }
+    if (!shopLocation || !Number.isFinite(shopLocation.lat) || !Number.isFinite(shopLocation.lng)) {
+      setMsg('Use Current Location is compulsory. Detect your shop GPS location before continuing.');
+      return false;
+    }
+    setMsg('');
+    return true;
+  };
+  const visibleShopCategories = SHOP_CATS.filter((c) => String(c).toLowerCase().includes(categoryQuery.trim().toLowerCase()));
+  return step === 1 ? (
     <View style={s.card}>
-      <Text style={s.h}>Register your shop</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text style={s.h}>Shop Details</Text>
+        <Tag t="STEP 1 OF 2" kind="b" />
+      </View>
+      <Text style={s.sub}>First add your shop information. You will choose shop categories on the next screen.</Text>
       <Text style={s.label}>Shop photo</Text>
       <PhotoPicker url={f.photo} name={f.name || 'S'} size={90} round onPick={pickPhoto} busy={pbusy}
         label="Upload shop photo" onRemove={() => setF({ ...f, photo: '' })} />
@@ -4692,13 +4711,59 @@ function SellerSetup({ onCreated, onCancel, defaultArea }) {
       </Text>
       <Field label="Village / Area (from GPS; you can edit)" value={f.area} onChangeText={set('area')} autoCapitalize="words" />
       <Field label="Shop PIN Code (6 digits)" value={f.pincode} onChangeText={(v) => set('pincode')(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} />
-      <Text style={s.label}>Category (select all that you sell)</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>
-        {SHOP_CATS.map((c) => <Chip key={c} t={catMeta(c).ic + ' ' + c} on={f.cats.includes(c)} color={PURPLE} onPress={() => toggleCat(c)} />)}
-      </View>
       <Msg t={msg} />
-      <Btn t={busy ? 'Please wait...' : 'Open my shop'} onPress={save} disabled={busy} />
+      <Btn t="Continue · Choose Categories →" onPress={() => { if (validateDetails()) setStep(2); }} disabled={busy || locBusy} style={{ marginTop: 8, minHeight: 50 }} />
       {!!onCancel && <View style={{ marginTop: 8 }}><Btn kind="o" t="Log Out" onPress={onCancel} /></View>}
+    </View>
+  ) : (
+    <View style={{ flex: 1, backgroundColor: BG }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 18, paddingBottom: 14 }}>
+        <TouchableOpacity onPress={() => { setMsg(''); setStep(1); }} style={{ alignSelf: 'flex-start', paddingVertical: 7, paddingRight: 14 }}>
+          <RNText style={{ color: '#dceaff', fontSize: 15, fontWeight: '700' }}>← Back to shop details</RNText>
+        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+          <Text style={[s.headT, { fontSize: 23, flex: 1 }]}>Choose Shop Categories</Text>
+          <Tag t="STEP 2 OF 2" kind="b" />
+        </View>
+        <Text style={[s.sub, { marginTop: 5 }]}>Select every category that your shop sells. Buyers will find your shop under each selected category.</Text>
+        <View style={{ marginTop: 14, backgroundColor: SURFACE, borderWidth: 1, borderColor: LINE, borderRadius: 14, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center' }}>
+          <Ionicons name="search-outline" size={19} color={MUTE} />
+          <RNTextInput value={categoryQuery} onChangeText={setCategoryQuery} placeholder="Search categories" placeholderTextColor={MUTE}
+            style={{ flex: 1, color: INK, paddingVertical: 12, paddingHorizontal: 9, fontSize: 15 }} />
+          {!!categoryQuery && <TouchableOpacity onPress={() => setCategoryQuery('')}><Ionicons name="close-circle" size={19} color={MUTE} /></TouchableOpacity>}
+        </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
+          <Text style={[s.sub, { color: '#d9e8fa' }]}>Your selected categories</Text>
+          <Tag t={String(f.cats.length) + ' selected'} kind={f.cats.length ? 'g' : 'y'} />
+        </View>
+      </View>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 18 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10 }}>
+          {visibleShopCategories.map((c) => {
+            const selected = f.cats.includes(c);
+            const meta = catMeta(c);
+            return (
+              <TouchableOpacity key={c} activeOpacity={0.82} onPress={() => toggleCat(c)}
+                style={{ width: '48%', minHeight: 112, borderRadius: 16, padding: 13, marginBottom: 2,
+                  backgroundColor: selected ? '#173e62' : SURFACE, borderWidth: selected ? 2 : 1,
+                  borderColor: selected ? GREEN : LINE, justifyContent: 'space-between' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: '#0b203b', alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name={meta.ic || categoryIconName(c)} size={23} color={selected ? GREEN : '#c9def4'} />
+                  </View>
+                  <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={selected ? GREEN : '#829bb8'} />
+                </View>
+                <Text style={{ color: INK, fontSize: 14, fontWeight: '800', marginTop: 12 }} numberOfLines={2}>{c}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        {visibleShopCategories.length === 0 && <Text style={s.empty}>No categories match your search.</Text>}
+        <Msg t={msg} />
+        <Btn t={busy ? 'Creating your shop...' : '✓ Create My Shop'} onPress={save} disabled={busy || f.cats.length === 0}
+          style={{ marginTop: 18, minHeight: 52 }} />
+        <Text style={{ color: MUTE, fontSize: 11, textAlign: 'center', marginTop: 9 }}>You can manage your shop categories later from your Seller Profile.</Text>
+      </ScrollView>
     </View>
   );
 }
