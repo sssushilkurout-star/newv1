@@ -5837,6 +5837,10 @@ function SellerOrders({ os, load, selId, setSel, err0, hasMore, loadMore, shop }
 // Product photos are uploaded from the gallery and shown to buyers.
 function ProductForm({ shop, product, masterProduct, onClose, onDone }) {
   const p = product;
+  const [shopCategoryRows, setShopCategoryRows] = useState([]);
+  const [shopCategoryId, setShopCategoryId] = useState(p?.shop_category_id || '');
+  const [productCategoryRows, setProductCategoryRows] = useState([]);
+  const [productCategoryId, setProductCategoryId] = useState(p?.product_category_id || '');
   const sellerCategories = Array.from(new Set(shopCats(shop).map(normalizeCategoryName).filter((c) => SHOP_CATS.includes(c))));
   const [f, setF] = useState({
     name: p ? p.name : (masterProduct && masterProduct.name ? masterProduct.name : ''), brand: p ? (p.brand_name || '') : (masterProduct && masterProduct.brand_name ? masterProduct.brand_name : ''), cat: p && sellerCategories.includes(normalizeCategoryName(p.category)) ? normalizeCategoryName(p.category) : (masterProduct && sellerCategories.includes(normalizeCategoryName(masterProduct.category)) ? normalizeCategoryName(masterProduct.category) : (sellerCategories[0] || '')),  unit: p ? p.unit : (unitsForCategory(masterProduct?.category || sellerCategories[0] || '')[0] || 'piece'),
@@ -5858,6 +5862,35 @@ offerUntil: p && p.offer_expires_at ? String(p.offer_expires_at).slice(0, 10) : 
   const [variantType, setVariantType] = useState('General');
   const [variantsLoading, setVariantsLoading] = useState(false);
   const set = (k) => (v) => setF({ ...f, [k]: v });
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const rows = await api('/rest/v1/shop_shop_categories?select=shop_category_id,shop_categories(id,name,is_active)&shop_id=eq.' + encodeURIComponent(shop.id));
+        const active = (Array.isArray(rows) ? rows : []).map(x => x.shop_categories).filter(x => x && x.is_active !== false);
+        if (!live) return;
+        setShopCategoryRows(active);
+        const preferred = active.find(x => String(x.id) === String(p?.shop_category_id)) || active.find(x => normalizeCategoryName(x.name) === normalizeCategoryName(p?.category || masterProduct?.category)) || active[0];
+        if (preferred && !shopCategoryId) { setShopCategoryId(preferred.id); setF(old => ({ ...old, cat: normalizeCategoryName(preferred.name) })); }
+      } catch (e) { if (live) setMsg('Shop categories load nahi hui: ' + errMsg(e)); }
+    })();
+    return () => { live = false; };
+  }, [shop.id]);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      if (!shopCategoryId) { setProductCategoryRows([]); setProductCategoryId(''); return; }
+      try {
+        const rows = await api('/rest/v1/product_categories?select=id,name,shop_category_id,icon_name,image_url&shop_category_id=eq.' + encodeURIComponent(shopCategoryId) + '&is_active=eq.true&order=sort_order.asc,name.asc');
+        if (live) {
+          const active = Array.isArray(rows) ? rows : [];
+          setProductCategoryRows(active);
+          if (!active.some(x => String(x.id) === String(productCategoryId))) setProductCategoryId(p?.product_category_id && active.some(x => String(x.id) === String(p.product_category_id)) ? p.product_category_id : '');
+        }
+      } catch (e) { if (live) setMsg('Product categories load nahi hui: ' + errMsg(e)); }
+    })();
+    return () => { live = false; };
+  }, [shopCategoryId]);
   useEffect(() => {
     let live = true;
     (async () => {
@@ -5928,10 +5961,10 @@ if (!useVariants && discount > 0 && offerUntil) {
     return;
   }
 }
-    if (!f.name.trim() || !sellerCategories.includes(normalizeCategoryName(f.cat)) || !(price > 0) || (!useVariants && (isNaN(oq) || oq < 0))) { setMsg(sellerCategories.length ? 'Choose one of your shop categories and enter product name, price and online stock.' : 'First select at least one category in Manage Your Shop.'); return; }
+    if (!f.name.trim() || !sellerCategories.includes(normalizeCategoryName(f.cat)) || !shopCategoryId || !productCategoryId || !(price > 0) || (!useVariants && (isNaN(oq) || oq < 0))) { setMsg(!sellerCategories.length ? 'First select a Shop Category in Manage Your Shop.' : !productCategoryRows.length ? 'Admin ne abhi is Shop Category ke andar Product Categories configure nahi ki hain.' : 'Choose Shop Category and Product Category, then enter product name, price and online stock.'); return; }
     if (!useVariants && f.op && (isNaN(op) || op < price)) { setMsg('Original price must be equal to or higher than the price'); return; }
     const prod = {
-      name: f.name.trim(), brand_name: f.brand.trim() || null, category: f.cat, unit: f.unit, price,
+      name: f.name.trim(), brand_name: f.brand.trim() || null, category: f.cat, shop_category_id: shopCategoryId, product_category_id: productCategoryId, unit: f.unit, price,
       original_price: !useVariants && op > 0 ? op : null,
       discount_percent: useVariants ? 0 : discount,
 offer_expires_at: !useVariants && discount > 0 && offerUntil ? offerUntil : null,
@@ -5986,12 +6019,14 @@ offer_expires_at: !useVariants && discount > 0 && offerUntil ? offerUntil : null
           <Field label="Brand Name (optional)" value={f.brand} onChangeText={set('brand')} autoCapitalize="words" maxLength={120} placeholder="e.g. Amul, Tata, Parle" />
           
         </>}
-        <Text style={s.label}>Category (only categories selected for your shop)</Text>
-        {sellerCategories.length ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>
-            {sellerCategories.map((c) => <Chip key={c} t={c} on={normalizeCategoryName(f.cat) === c} color={PURPLE} onPress={() => setF((x) => ({ ...x, cat: c, unit: unitsForCategory(c).includes(x.unit) ? x.unit : unitsForCategory(c)[0] }))} />)}
-          </View>
-        ) : <Text style={{ color: ORANGE, fontSize: 12, marginBottom: 10 }}>First add a category in More → Manage Your Shop.</Text>}
+        <Text style={s.label}>1. SHOP CATEGORY</Text>
+        {shopCategoryRows.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>
+          {shopCategoryRows.map(row => <Chip key={row.id} t={row.name} on={String(shopCategoryId) === String(row.id)} color={PURPLE} onPress={() => { setShopCategoryId(row.id); setProductCategoryId(''); setF(x => ({ ...x, cat: normalizeCategoryName(row.name), unit: unitsForCategory(row.name)[0] || x.unit })); }} />)}
+        </View> : <Text style={{ color: ORANGE, fontSize: 12, marginBottom: 10 }}>Your shop has no active Shop Category mapping. Open Manage Your Shop and save your selected categories.</Text>}
+        <Text style={s.label}>2. PRODUCT CATEGORY</Text>
+        {productCategoryRows.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>
+          {productCategoryRows.map(row => <Chip key={row.id} t={row.name} on={String(productCategoryId) === String(row.id)} color={TEAL} onPress={() => setProductCategoryId(row.id)} />)}
+        </View> : <Text style={{ color: ORANGE, fontSize: 12, marginBottom: 10 }}>No Product Category configured under this Shop Category yet. Admin must map it first.</Text>}
         <Text style={s.label}>Product photo (optional)</Text>
         <PhotoPicker url={f.img} name={f.name || 'P'} size={90} onPick={pickPhoto} busy={pbusy} label={f.img ? "Change product photo" : "Upload product photo"} onRemove={() => setF({ ...f, img: '' })} />
         <Text style={s.label}>Unit (how you sell it)</Text>
