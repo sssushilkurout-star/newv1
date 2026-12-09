@@ -23,6 +23,16 @@
           ],
           "color": "#0645C0"
         }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "NearKart uses your microphone when a seller speaks a product name.",
+          "speechRecognitionPermission": "NearKart converts a seller's spoken product name into text.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox"
+          ]
+        }
       ]
     ],
     "android": {
