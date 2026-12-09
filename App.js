@@ -2702,6 +2702,8 @@ function Home({ categories = [], homeCategories = [], homeDesign = null, activeC
   const { width: windowWidth } = useWindowDimensions();
   const dealCardWidth = Math.min(230, Math.max(145, Math.floor((windowWidth - 40) / 2.15)));
   const compactCardWidth = Math.min(210, Math.max(138, Math.round(windowWidth * 0.46)));
+  // Keep the proven native Buyer homepage as the default. Admin-published custom layouts opt in explicitly.
+  const useCustomHome = homeDesign?.config?.page?.layout_mode === 'custom';
   const bannerImageHeight = Math.min(190, Math.max(128, Math.round(windowWidth * 0.43)));
   const bannerTitleSize = Math.min(24, Math.max(17, Math.round(windowWidth * 0.055)));
   const bannerIconSize = Math.min(64, Math.max(42, Math.round(windowWidth * 0.15)));
@@ -2953,8 +2955,9 @@ function Home({ categories = [], homeCategories = [], homeDesign = null, activeC
         </View>
       </View>
 
-      <HomeDesignSections design={homeDesign} categories={categories} products={products} shops={allLocationShops}
-        onShop={onShop} onProduct={onProduct} onCategory={onCat} wishlistIds={wishlistIds} onToggleWishlist={onToggleWishlist} />
+      {useCustomHome && <HomeDesignSections design={homeDesign} categories={categories} products={products} shops={allLocationShops}
+        onShop={onShop} onProduct={onProduct} onCategory={onCat} wishlistIds={wishlistIds} onToggleWishlist={onToggleWishlist} />}
+      {!useCustomHome && (<React.Fragment>
       {fOpen && (
         <View style={s.card}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
@@ -3096,6 +3099,7 @@ function Home({ categories = [], homeCategories = [], homeDesign = null, activeC
           </View>
         )}
       </View>
+      </React.Fragment>)}
       <View style={{ height: 20 }} />
     </ScrollView>
     </Animated.View>
