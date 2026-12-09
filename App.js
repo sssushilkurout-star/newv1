@@ -5989,9 +5989,10 @@ offer_expires_at: !useVariants && discount > 0 && offerUntil ? offerUntil : null
 }
 
 // ---------- Seller: choose an Admin Master Product before adding to shop ----------
-function MasterProductPicker({ products, shopCategories, onClose, onSelect, onAddNew }) {
+function MasterProductPicker({ products, shopCategories, onClose, onSelectMany, onAddNew }) {
   const sellerCategories = Array.from(new Set((shopCategories || []).map(normalizeCategoryName).filter((c) => SHOP_CATS.includes(c))));
   const [rows, setRows] = useState([]);
+  const [selectedIds, setSelectedIds] = useState([]);
   const [category, setCategory] = useState('all');
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -6024,15 +6025,108 @@ function MasterProductPicker({ products, shopCategories, onClose, onSelect, onAd
       {loading && <Text style={s.sub}>Loading products...</Text>}
       {!!error && <Text style={{ color: RED, fontSize: 12 }}>{error}</Text>}
       {!loading && !error && available.length === 0 && <Text style={s.empty}>No new products available in this category.</Text>}
-      <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 470 }}>
-        {available.map((item) => <TouchableOpacity key={item.id} onPress={() => onSelect(item)}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: LINE }}>
-          <Photo url={item.image_url} name={item.name} size={48} />
-          <View style={{ flex: 1 }}><RNText style={{ color: INK, fontWeight: '700' }}>{item.name}</RNText><RNText style={s.sub}>{item.category}{item.brand_name ? ' · Brand: ' + item.brand_name : ''}</RNText></View>
-          <RNText style={{ color: GREEN, fontWeight: '800' }}>Select ›</RNText>
-        </TouchableOpacity>)}
+      <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 410 }}>
+        {available.map((item) => {
+          const selected = selectedIds.includes(String(item.id));
+          return <TouchableOpacity key={item.id} onPress={() => setSelectedIds(old => selected ? old.filter(id => id !== String(item.id)) : [...old, String(item.id)])}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: LINE }}>
+            <Photo url={item.image_url} name={item.name} size={48} />
+            <View style={{ flex: 1 }}><RNText style={{ color: INK, fontWeight: '700' }}>{item.name}</RNText><RNText style={s.sub}>{item.category}{item.brand_name ? ' · Brand: ' + item.brand_name : ''}</RNText></View>
+            <View style={{ width: 23, height: 23, borderRadius: 12, borderWidth: 2, borderColor: selected ? GREEN : MUTE, backgroundColor: selected ? GREEN : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+              {selected && <RNText style={{ color: '#062b2b', fontSize: 14, fontWeight: '900' }}>✓</RNText>}
+            </View>
+          </TouchableOpacity>;
+        })}
       </ScrollView>
+      <View style={{ marginTop: 10, gap: 8 }}>
+        <Text style={{ color: GREEN, fontWeight: '800' }}>{selectedIds.length} products selected</Text>
+        <Btn t={'Continue with ' + selectedIds.length + ' products'} disabled={!selectedIds.length} onPress={() => onSelectMany(available.filter(item => selectedIds.includes(String(item.id))))} />
+      </View>
     </Sheet>
+  );
+}
+
+// ---------- Seller: bulk product entry (one vertical form for many products) ----------
+function BulkProductForm({ shop, items, onClose, onDone }) {
+  const categories = Array.from(new Set(shopCats(shop).map(normalizeCategoryName).filter(c => SHOP_CATS.includes(c))));
+  const [rows, setRows] = useState(() => (items || []).map(item => ({
+    ...item, category: categories.includes(normalizeCategoryName(item.category)) ? normalizeCategoryName(item.category) : (categories[0] || ''),
+    unit: 'kg', price: '', online_qty: '0', shop_qty: '0', useVariants: false,
+    variants: [{ variant_label: '', price: '', online_qty: '0', shop_qty: '0', unit: 'kg' }],
+  })));
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const update = (id, patch) => setRows(old => old.map(x => String(x.id) === String(id) ? { ...x, ...patch } : x));
+  const updateVariant = (id, index, patch) => setRows(old => old.map(x => String(x.id) === String(id) ? {
+    ...x, variants: x.variants.map((v, i) => i === index ? { ...v, ...patch } : v)
+  } : x));
+  const saveAll = async () => {
+    if (busy) return;
+    for (const x of rows) {
+      if (!x.name || !(Number(x.price) > 0 && Number.isFinite(Number(x.price))) && !x.useVariants) { setMsg('Har product ka valid price enter karo.'); return; }
+      if (!categories.includes(normalizeCategoryName(x.category))) { setMsg('Har product ke liye valid shop category select karo.'); return; }
+      if (!x.useVariants && (!Number.isFinite(Number(x.online_qty)) || Number(x.online_qty) < 0 || !Number.isFinite(Number(x.shop_qty)) || Number(x.shop_qty) < 0)) { setMsg('Stock zero ya usse zyada hona chahiye.'); return; }
+      if (x.useVariants && (!x.variants.length || x.variants.some(v => !String(v.variant_label || '').trim() || !(Number(v.price) > 0) || !Number.isFinite(Number(v.online_qty)) || Number(v.online_qty) < 0 || !Number.isFinite(Number(v.shop_qty)) || Number(v.shop_qty) < 0))) { setMsg(x.name + ': har variant ka name, price aur stock sahi bharo.'); return; }
+    }
+    setBusy(true); setMsg('');
+    let savedCount = 0;
+    try {
+      for (const x of rows) {
+        const firstPrice = x.useVariants ? Number(x.variants[0].price) : Number(x.price);
+        const product = {
+          name: String(x.name).trim(), brand_name: x.brand_name || null, category: normalizeCategoryName(x.category),
+          unit: x.unit || 'piece', price: firstPrice, original_price: null, discount_percent: 0,
+          offer_expires_at: null, description: null, image_url: x.image_url || null, low_alert: 5, active: true,
+          online_qty: x.useVariants ? 0 : Number(x.online_qty), shop_qty: x.useVariants ? 0 : Number(x.shop_qty),
+        };
+        const saved = await rpc('seller_save_product', { p_shop_id: shop.id, p_product_id: null, p_product: product });
+        if (x.useVariants) {
+          const productId = saved && (saved.id || saved.product_id || (Array.isArray(saved) && saved[0] && (saved[0].id || saved[0].product_id)));
+          if (!productId) throw new Error('Product saved, but its ID was not returned for variants: ' + x.name);
+          const payload = x.variants.map(v => ({ id: null, variant_label: String(v.variant_label).trim(), attributes: {}, unit: v.unit || x.unit || 'piece', price: Number(v.price), original_price: null, online_qty: Number(v.online_qty), shop_qty: Number(v.shop_qty), active: true }));
+          await rpc('seller_save_product_variants', { p_shop_id: shop.id, p_product_id: productId, p_variants: payload });
+        }
+        savedCount += 1;
+      }
+      onDone('✅ ' + savedCount + ' products added successfully');
+    } catch (e) {
+      setMsg(savedCount ? (savedCount + ' products saved. Remaining products were not saved: ' + errMsg(e)) : errMsg(e));
+    } finally { setBusy(false); }
+  };
+  return (
+    <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: BG, zIndex: 50 }}>
+      <View style={[s.head, { borderRadius: 0 }]}>
+        <View style={s.rowB}><Text style={s.headT}>Add Multiple Products</Text><TouchableOpacity onPress={onClose}><Text style={{ color: '#fff', fontWeight: '800' }}>Close</Text></TouchableOpacity></View>
+        <Text style={[s.sub, { color: '#d2e4f5' }]}>{rows.length} selected · Fill details product by product</Text>
+      </View>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 24 }}>
+        {rows.map((x, index) => <View key={x.id} style={[s.card, { marginTop: 12 }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Photo url={x.image_url} name={x.name} size={52} />
+            <View style={{ flex: 1 }}><Text style={s.shopN}>{index + 1}. {x.name}</Text><Text style={s.sub}>{x.brand_name || 'Product'} · {x.category}</Text></View>
+          </View>
+          <Text style={[s.label, { marginTop: 12 }]}>Shop category</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{categories.map(cat => <Chip key={cat} t={cat} on={x.category === cat} color={PURPLE} onPress={() => update(x.id, { category: cat })} />)}</View>
+          <Text style={s.label}>Unit</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{UNITS.map(unit => <Chip key={unit} t={unit} on={x.unit === unit} onPress={() => update(x.id, { unit })} />)}</View>
+          <View style={[s.rowB, { marginTop: 8 }]}><Text style={{ color: INK, fontWeight: '800' }}>Has variants?</Text><Switch value={x.useVariants} onValueChange={value => update(x.id, { useVariants: value })} trackColor={{ false: '#52647c', true: TEAL }} /></View>
+          {!x.useVariants ? <>
+            <Field label="Price (₹)" value={x.price} onChangeText={v => update(x.id, { price: v })} keyboardType="decimal-pad" />
+            <Field label="Online stock" value={x.online_qty} onChangeText={v => update(x.id, { online_qty: v })} keyboardType="decimal-pad" />
+            <Field label="Shop stock" value={x.shop_qty} onChangeText={v => update(x.id, { shop_qty: v })} keyboardType="decimal-pad" />
+          </> : <>
+            {x.variants.map((v, vi) => <View key={vi} style={{ borderTopWidth: 1, borderTopColor: LINE, paddingTop: 9, marginTop: 8 }}>
+              <View style={s.rowB}><Text style={{ color: INK, fontWeight: '800' }}>Variant {vi + 1}</Text><TouchableOpacity onPress={() => update(x.id, { variants: x.variants.filter((_, i) => i !== vi) })}><Text style={{ color: RED }}>Remove</Text></TouchableOpacity></View>
+              <Field label="Variant name" value={v.variant_label} onChangeText={value => updateVariant(x.id, vi, { variant_label: value })} placeholder="e.g. 1 kg / Large / Red" />
+              <View style={{ flexDirection: 'row', gap: 8 }}><View style={{ flex: 1 }}><Field label="Price (₹)" value={v.price} onChangeText={value => updateVariant(x.id, vi, { price: value })} keyboardType="decimal-pad" /></View><View style={{ flex: 1 }}><Field label="Online stock" value={v.online_qty} onChangeText={value => updateVariant(x.id, vi, { online_qty: value })} keyboardType="decimal-pad" /></View></View>
+              <View style={{ flexDirection: 'row', gap: 8 }}><View style={{ flex: 1 }}><Field label="Shop stock" value={v.shop_qty} onChangeText={value => updateVariant(x.id, vi, { shop_qty: value })} keyboardType="decimal-pad" /></View><View style={{ flex: 1 }}><Field label="Unit" value={v.unit} onChangeText={value => updateVariant(x.id, vi, { unit: value })} /></View></View>
+            </View>)}
+            <Btn small kind="o" t="+ Add variant" onPress={() => update(x.id, { variants: [...x.variants, { variant_label: '', price: '', online_qty: '0', shop_qty: '0', unit: x.unit }] })} />
+          </>}
+        </View>)}
+        <View style={{ paddingHorizontal: 14 }}><Msg t={msg} /><Btn t={busy ? 'Saving products...' : 'Save All ' + rows.length + ' Products'} disabled={busy} onPress={saveAll} style={{ minHeight: 52, marginTop: 8 }} /></View>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -6044,6 +6138,7 @@ function SellerProducts({ shop, setShop, products, reloadP, productsLoading, add
   const [showF, setShowF] = useState(false);
   const [edit, setEdit] = useState(null);
   const [selectedMaster, setSelectedMaster] = useState(null);
+  const [bulkMasters, setBulkMasters] = useState(null);
   const [msg, setMsg] = useState('');
   const [visibleCount, setVisibleCount] = useState(20);
   const [variantStock, setVariantStock] = useState({});
@@ -6095,7 +6190,7 @@ function SellerProducts({ shop, setShop, products, reloadP, productsLoading, add
           title="All Products"
           color={PURPLE}
           sub={visibleProducts.length + ' products in total'}
-          right={<Btn small kind="w" t="+ Add Product" onPress={() => { if (!canManage) { onRequireSubscription(); return; } setEdit(null); setSelectedMaster(null); setAddOpen(true); }} />}
+          right={<Btn small kind="w" t="+ Add Products" onPress={() => { if (!canManage) { onRequireSubscription(); return; } setEdit(null); setSelectedMaster(null); setBulkMasters(null); setAddOpen(true); }} />}
         />
         <Msg t={msg} ok={msg.startsWith('✅')} />
         <Msg t={perr} />
@@ -6170,8 +6265,12 @@ function SellerProducts({ shop, setShop, products, reloadP, productsLoading, add
         <View style={{ height: 30 }} />
       </ScrollView>
       {addOpen && <MasterProductPicker products={products} shopCategories={sellerCategories} onClose={() => setAddOpen(false)}
-        onSelect={(item) => { setSelectedMaster(item); setAddOpen(false); }}
+        onSelectMany={(items) => { setBulkMasters(items); setAddOpen(false); }}
         onAddNew={() => { setSelectedMaster({ manual: true }); setAddOpen(false); }} />}
+      {!!bulkMasters && (
+        <BulkProductForm shop={shop} items={bulkMasters} onClose={() => setBulkMasters(null)}
+          onDone={(message) => { setBulkMasters(null); setMsg(message); reloadP(); }} />
+      )}
       {(selectedMaster || edit) && (
         <ProductForm shop={shop} setShop={setShop} product={edit} masterProduct={selectedMaster}
           onClose={() => { setEdit(null); setSelectedMaster(null); setAddOpen(false); }} onDone={done} />
