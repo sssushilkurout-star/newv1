@@ -6056,6 +6056,7 @@ function BulkProductForm({ shop, items, onClose, onDone }) {
   })));
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [completedIds, setCompletedIds] = useState([]);
   const update = (id, patch) => setRows(old => old.map(x => String(x.id) === String(id) ? { ...x, ...patch } : x));
   const updateVariant = (id, index, patch) => setRows(old => old.map(x => String(x.id) === String(id) ? {
     ...x, variants: x.variants.map((v, i) => i === index ? { ...v, ...patch } : v)
@@ -6070,8 +6071,9 @@ function BulkProductForm({ shop, items, onClose, onDone }) {
     }
     setBusy(true); setMsg('');
     let savedCount = 0;
+    const pendingRows = rows.filter(x => !completedIds.includes(String(x.id)));
     try {
-      for (const x of rows) {
+      for (const x of pendingRows) {
         const firstPrice = x.useVariants ? Number(x.variants[0].price) : Number(x.price);
         const product = {
           name: String(x.name).trim(), brand_name: x.brand_name || null, category: normalizeCategoryName(x.category),
@@ -6081,14 +6083,16 @@ function BulkProductForm({ shop, items, onClose, onDone }) {
         };
         const saved = await rpc('seller_save_product', { p_shop_id: shop.id, p_product_id: null, p_product: product });
         if (x.useVariants) {
-          const productId = saved && (saved.id || saved.product_id || (Array.isArray(saved) && saved[0] && (saved[0].id || saved[0].product_id)));
+          const savedRow = Array.isArray(saved) ? saved[0] : (saved && saved.product ? saved.product : saved);
+          const productId = savedRow && (savedRow.id || savedRow.product_id);
           if (!productId) throw new Error('Product saved, but its ID was not returned for variants: ' + x.name);
           const payload = x.variants.map(v => ({ id: null, variant_label: String(v.variant_label).trim(), attributes: {}, unit: v.unit || x.unit || 'piece', price: Number(v.price), original_price: null, online_qty: Number(v.online_qty), shop_qty: Number(v.shop_qty), active: true }));
           await rpc('seller_save_product_variants', { p_shop_id: shop.id, p_product_id: productId, p_variants: payload });
         }
         savedCount += 1;
+        setCompletedIds(old => old.includes(String(x.id)) ? old : [...old, String(x.id)]);
       }
-      onDone('✅ ' + savedCount + ' products added successfully');
+      onDone('✅ ' + (completedIds.length + savedCount) + ' products added successfully');
     } catch (e) {
       setMsg(savedCount ? (savedCount + ' products saved. Remaining products were not saved: ' + errMsg(e)) : errMsg(e));
     } finally { setBusy(false); }
@@ -6100,10 +6104,10 @@ function BulkProductForm({ shop, items, onClose, onDone }) {
         <Text style={[s.sub, { color: '#d2e4f5' }]}>{rows.length} selected · Fill details product by product</Text>
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 24 }}>
-        {rows.map((x, index) => <View key={x.id} style={[s.card, { marginTop: 12 }]}>
+        {rows.map((x, index) => <View key={x.id} style={[s.card, { marginTop: 12, opacity: completedIds.includes(String(x.id)) ? 0.55 : 1 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Photo url={x.image_url} name={x.name} size={52} />
-            <View style={{ flex: 1 }}><Text style={s.shopN}>{index + 1}. {x.name}</Text><Text style={s.sub}>{x.brand_name || 'Product'} · {x.category}</Text></View>
+            <View style={{ flex: 1 }}><Text style={s.shopN}>{index + 1}. {x.name}</Text><Text style={s.sub}>{x.brand_name || 'Product'} · {x.category}</Text>{completedIds.includes(String(x.id)) && <Text style={{ color: GREEN, fontWeight: '800', fontSize: 11 }}>✓ Saved</Text>}</View>
           </View>
           <Text style={[s.label, { marginTop: 12 }]}>Shop category</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{categories.map(cat => <Chip key={cat} t={cat} on={x.category === cat} color={PURPLE} onPress={() => update(x.id, { category: cat })} />)}</View>
@@ -6124,7 +6128,7 @@ function BulkProductForm({ shop, items, onClose, onDone }) {
             <Btn small kind="o" t="+ Add variant" onPress={() => update(x.id, { variants: [...x.variants, { variant_label: '', price: '', online_qty: '0', shop_qty: '0', unit: x.unit }] })} />
           </>}
         </View>)}
-        <View style={{ paddingHorizontal: 14 }}><Msg t={msg} /><Btn t={busy ? 'Saving products...' : 'Save All ' + rows.length + ' Products'} disabled={busy} onPress={saveAll} style={{ minHeight: 52, marginTop: 8 }} /></View>
+        <View style={{ paddingHorizontal: 14 }}><Msg t={msg} /><Btn t={busy ? 'Saving products...' : 'Save Remaining ' + (rows.length - completedIds.length) + ' Products'} disabled={busy || completedIds.length === rows.length} onPress={saveAll} style={{ minHeight: 52, marginTop: 8 }} /></View>
       </ScrollView>
     </View>
   );
