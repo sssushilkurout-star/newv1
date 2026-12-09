@@ -182,8 +182,65 @@ const KHATA = {
 let CATS = [];
 let SHOP_CATS = [];
 let PROD_CATS = [];
+let CATEGORY_UNIT_MAP = {};
 
-const UNITS = ['kg', 'litre', 'piece', 'pack'];
+// Category-specific seller units. Keep common units as a safe fallback for newly added Admin categories.
+const DEFAULT_UNITS = ['piece', 'pack', 'box', 'set'];
+const CATEGORY_UNITS = {
+  'Grocery': ['kg', 'gram', 'litre', 'ml', 'piece', 'pack', 'dozen'],
+  'Fruits & Vegetables': ['kg', 'gram', 'piece', 'bunch', 'dozen', 'crate'],
+  'Dairy & Milk': ['litre', 'ml', 'kg', 'gram', 'piece', 'pack'],
+  'Bakery': ['piece', 'kg', 'gram', 'pack', 'box', 'dozen'],
+  'Tea & Coffee': ['gram', 'kg', 'ml', 'litre', 'pack', 'box'],
+  'Sweets & Snacks': ['piece', 'kg', 'gram', 'pack', 'box', 'dozen'],
+  'Meat & Fish': ['kg', 'gram', 'piece', 'pack'],
+  'Restaurant & Food': ['plate', 'piece', 'pack', 'box', 'litre'],
+  'Clothing': ['piece', 'pair', 'set', 'meter', 'size'],
+  'Footwear': ['pair', 'piece', 'size', 'set'],
+  'Mobile & Accessories': ['piece', 'set', 'box'],
+  'Electronics & Appliances': ['piece', 'set', 'box'],
+  'Medical & Pharmacy': ['piece', 'strip', 'bottle', 'pack', 'ml', 'gram'],
+  'Cosmetics & Beauty': ['piece', 'ml', 'gram', 'bottle', 'pack', 'set'],
+  'Stationery & Book': ['piece', 'pack', 'box', 'set', 'dozen'],
+  'Hardware': ['piece', 'box', 'packet', 'meter', 'feet', 'kg'],
+  'Electrical': ['piece', 'meter', 'coil', 'box', 'set'],
+  'Furniture & Home': ['piece', 'set', 'pair', 'box'],
+  'Jewellery': ['piece', 'pair', 'set', 'gram'],
+  'Gift & Toys': ['piece', 'set', 'pack', 'box'],
+  'Home & Kitchen': ['piece', 'set', 'pack', 'box', 'litre', 'ml'],
+  'Sports & Fitness': ['piece', 'pair', 'set', 'pack'],
+  'Agriculture & Seeds': ['kg', 'gram', 'quintal', 'bag', 'pack', 'litre'],
+  'Flowers & Puja': ['piece', 'bunch', 'pack', 'box', 'kg'],
+  'General/Multi-category': ['piece', 'kg', 'gram', 'litre', 'ml', 'pack', 'box', 'set'],
+};
+const unitsForCategory = (category) => {
+  const raw = String(category || '').trim().toLowerCase();
+  const normalized = normalizeCategoryName(category);
+  const configured = CATEGORY_UNIT_MAP[normalized] || CATEGORY_UNIT_MAP[String(normalized).toLowerCase()];
+  if (Array.isArray(configured) && configured.length) return configured;
+  const aliases = {
+    sabzi: CATEGORY_UNITS['Fruits & Vegetables'],
+    dairy: CATEGORY_UNITS['Dairy & Milk'],
+    electronics: CATEGORY_UNITS['Mobile & Accessories'],
+    beauty: CATEGORY_UNITS['Cosmetics & Beauty'],
+    home: CATEGORY_UNITS['Home & Kitchen'],
+    dryfruits: CATEGORY_UNITS.Grocery,
+    masale: CATEGORY_UNITS.Grocery,
+    'chicken-fish': CATEGORY_UNITS['Meat & Fish'],
+  };
+  return CATEGORY_UNITS[normalized] || aliases[String(normalized).toLowerCase()] ||
+    (raw.includes('fruit') || raw.includes('vegetable') ? CATEGORY_UNITS['Fruits & Vegetables'] :
+    raw.includes('dairy') || raw.includes('milk') ? CATEGORY_UNITS['Dairy & Milk'] :
+    raw.includes('mobile') || raw.includes('electronic') ? CATEGORY_UNITS['Mobile & Accessories'] :
+    raw.includes('cloth') || raw.includes('apparel') ? CATEGORY_UNITS.Clothing :
+    raw.includes('footwear') || raw.includes('shoe') ? CATEGORY_UNITS.Footwear :
+    raw.includes('meat') || raw.includes('fish') || raw.includes('chicken') ? CATEGORY_UNITS['Meat & Fish'] :
+    raw.includes('bakery') ? CATEGORY_UNITS.Bakery :
+    raw.includes('pharmacy') || raw.includes('medical') ? CATEGORY_UNITS['Medical & Pharmacy'] :
+    raw.includes('hardware') ? CATEGORY_UNITS.Hardware :
+    raw.includes('stationery') || raw.includes('book') ? CATEGORY_UNITS['Stationery & Book'] :
+    raw.includes('grocery') || raw.includes('kirana') || raw.includes('atta') || raw.includes('rice') ? CATEGORY_UNITS.Grocery : DEFAULT_UNITS);
+};
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 // a shop can sell many categories: they are stored as a comma-separated list
@@ -2336,7 +2393,7 @@ function FirstLoginTrustModal({ lang, onContinue }) {
   );
 }
 
-function AuthScreen({ role, onSession, onClose, onRider, initialForgot }) {
+function AuthScreen({ role, onSession, onClose, initialForgot }) {
   const seller = role === 'seller';
   const rider = role === 'rider';
   const [forgot, setForgot] = useState(!!initialForgot);
@@ -2355,7 +2412,6 @@ function AuthScreen({ role, onSession, onClose, onRider, initialForgot }) {
       ) : (
         <>
           <AuthBox role={role} onSession={onSession} onForgot={() => setForgot(true)} />
-          {seller && <View style={{ marginTop: 10 }}><Btn kind="o" t="Delivery Partner Login / Sign Up" onPress={onRider} /></View>}
         </>
       )}
       <View style={{ padding: 14 }}><Btn kind="o" t="Continue browsing" onPress={onClose} /></View>
@@ -3326,11 +3382,17 @@ function ShopScreen({ shop, focusId, categoryFilter, cart, onBack, onAdd, onCart
         </View>
 
         <View style={s.card}>
-          <Text style={s.h}>Products ({list.length})</Text>
+          <Text style={s.h}>Products by Category ({list.length})</Text>
           {ld && <SkeletonRows count={3} compact />}
           <Msg t={err} />
           {!ld && list.length === 0 && !err && <Text style={s.empty}>No products found.</Text>}
-          {list.map((p) => {
+          {categoryGroups.map((group) => (
+            <View key={group.name} style={{ marginTop: 12 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, paddingBottom: 7, borderBottomWidth: 1, borderBottomColor: LINE }}>
+                <RNText style={{ color: INK, fontSize: 16, fontWeight: '900' }}>{group.name}</RNText>
+                <Tag t={String(group.products.length) + ' products'} kind="b" />
+              </View>
+              {group.products.map((p) => {
             const inCart = Object.values(mine).find(i => String(i.p.id) === String(p.id));
             const hasVariants = (p.variants || []).length > 0;
             const variantStock = hasVariants ? p.variants.filter(v => v.active !== false).reduce((n,v) => n + Number(v.online_qty || 0), 0) : Number(p.online_qty);
@@ -3368,7 +3430,10 @@ function ShopScreen({ shop, focusId, categoryFilter, cart, onBack, onAdd, onCart
                     <Btn small t="Add" onPress={() => setSheet(p)} disabled={!shop.is_open} />}
               </View>
             );
-          })}
+
+              })}
+            </View>
+          ))}
         </View>
 
         </> : <BuyerEventPackages shop={shop} onAdd={onAdd} />}
@@ -4602,6 +4667,8 @@ function SellerSetup({ onCreated, onCancel, defaultArea }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [pbusy, setPbusy] = useState(false);
+  const [step, setStep] = useState(1);
+  const [categoryQuery, setCategoryQuery] = useState('');
   const lock = useRef(false);
   const useCurrentLocation = async () => {
     if (locBusy || busy) return;
@@ -4677,9 +4744,27 @@ function SellerSetup({ onCreated, onCancel, defaultArea }) {
     } catch (e) { setMsg(errMsg(e)); }
     lock.current = false; setBusy(false);
   };
-  return (
+  const validateDetails = () => {
+    if (!f.name.trim() || !f.owner.trim() || !f.area.trim() || !/^\d{10}$/.test(f.phone.trim()) || !/^\d{6}$/.test(f.pincode.trim())) {
+      setMsg('Enter shop name, owner, 10-digit phone, area and valid 6-digit PIN Code');
+      return false;
+    }
+    if (!shopLocation || !Number.isFinite(shopLocation.lat) || !Number.isFinite(shopLocation.lng)) {
+      setMsg('Use Current Location is compulsory. Detect your shop GPS location before continuing.');
+      return false;
+    }
+    setMsg('');
+    return true;
+  };
+  const visibleShopCategories = SHOP_CATS.filter((c) => String(c).toLowerCase().includes(categoryQuery.trim().toLowerCase()));
+  return step === 1 ? (
+    <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1, backgroundColor: BG }} contentContainerStyle={{ paddingBottom: 20 }}>
     <View style={s.card}>
-      <Text style={s.h}>Register your shop</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text style={s.h}>Shop Details</Text>
+        <Tag t="STEP 1 OF 2" kind="b" />
+      </View>
+      <Text style={s.sub}>First add your shop information. You will choose shop categories on the next screen.</Text>
       <Text style={s.label}>Shop photo</Text>
       <PhotoPicker url={f.photo} name={f.name || 'S'} size={90} round onPick={pickPhoto} busy={pbusy}
         label="Upload shop photo" onRemove={() => setF({ ...f, photo: '' })} />
@@ -4693,20 +4778,67 @@ function SellerSetup({ onCreated, onCancel, defaultArea }) {
       </Text>
       <Field label="Village / Area (from GPS; you can edit)" value={f.area} onChangeText={set('area')} autoCapitalize="words" />
       <Field label="Shop PIN Code (6 digits)" value={f.pincode} onChangeText={(v) => set('pincode')(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} />
-      <Text style={s.label}>Category (select all that you sell)</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>
-        {SHOP_CATS.map((c) => <Chip key={c} t={catMeta(c).ic + ' ' + c} on={f.cats.includes(c)} color={PURPLE} onPress={() => toggleCat(c)} />)}
-      </View>
       <Msg t={msg} />
-      <Btn t={busy ? 'Please wait...' : 'Open my shop'} onPress={save} disabled={busy} />
+      <Btn t="Continue · Choose Categories →" onPress={() => { if (validateDetails()) setStep(2); }} disabled={busy || locBusy} style={{ marginTop: 8, minHeight: 50 }} />
       {!!onCancel && <View style={{ marginTop: 8 }}><Btn kind="o" t="Log Out" onPress={onCancel} /></View>}
+    </View>
+    </ScrollView>
+  ) : (
+    <View style={{ flex: 1, backgroundColor: BG }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 18, paddingBottom: 14 }}>
+        <TouchableOpacity onPress={() => { setMsg(''); setStep(1); }} style={{ alignSelf: 'flex-start', paddingVertical: 7, paddingRight: 14 }}>
+          <RNText style={{ color: '#dceaff', fontSize: 15, fontWeight: '700' }}>← Back to shop details</RNText>
+        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+          <Text style={[s.headT, { fontSize: 23, flex: 1 }]}>Choose Shop Categories</Text>
+          <Tag t="STEP 2 OF 2" kind="b" />
+        </View>
+        <Text style={[s.sub, { marginTop: 5 }]}>Select every category that your shop sells. Buyers will find your shop under each selected category.</Text>
+        <View style={{ marginTop: 14, backgroundColor: SURFACE, borderWidth: 1, borderColor: LINE, borderRadius: 14, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center' }}>
+          <Ionicons name="search-outline" size={19} color={MUTE} />
+          <RNTextInput value={categoryQuery} onChangeText={setCategoryQuery} placeholder="Search categories" placeholderTextColor={MUTE}
+            style={{ flex: 1, color: INK, paddingVertical: 12, paddingHorizontal: 9, fontSize: 15 }} />
+          {!!categoryQuery && <TouchableOpacity onPress={() => setCategoryQuery('')}><Ionicons name="close-circle" size={19} color={MUTE} /></TouchableOpacity>}
+        </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
+          <Text style={[s.sub, { color: '#d9e8fa' }]}>Your selected categories</Text>
+          <Tag t={String(f.cats.length) + ' selected'} kind={f.cats.length ? 'g' : 'y'} />
+        </View>
+      </View>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 18 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10 }}>
+          {visibleShopCategories.map((c) => {
+            const selected = f.cats.includes(c);
+            const meta = catMeta(c);
+            return (
+              <TouchableOpacity key={c} activeOpacity={0.82} onPress={() => toggleCat(c)}
+                style={{ width: '48%', minHeight: 112, borderRadius: 16, padding: 13, marginBottom: 2,
+                  backgroundColor: selected ? '#173e62' : SURFACE, borderWidth: selected ? 2 : 1,
+                  borderColor: selected ? GREEN : LINE, justifyContent: 'space-between' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View style={{ width: 42, height: 42, borderRadius: 13, backgroundColor: '#0b203b', alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name={meta.ic || categoryIconName(c)} size={23} color={selected ? GREEN : '#c9def4'} />
+                  </View>
+                  <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={selected ? GREEN : '#829bb8'} />
+                </View>
+                <Text style={{ color: INK, fontSize: 14, fontWeight: '800', marginTop: 12 }} numberOfLines={2}>{c}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+        {visibleShopCategories.length === 0 && <Text style={s.empty}>No categories match your search.</Text>}
+        <Msg t={msg} />
+        <Btn t={busy ? 'Creating your shop...' : '✓ Create My Shop'} onPress={save} disabled={busy || f.cats.length === 0}
+          style={{ marginTop: 18, minHeight: 52 }} />
+        <Text style={{ color: MUTE, fontSize: 11, textAlign: 'center', marginTop: 9 }}>You can manage your shop categories later from your Seller Profile.</Text>
+      </ScrollView>
     </View>
   );
 }
 
 function SellerSetupScreen({ defaultArea, onCreated, onLogout, loadErr }) {
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: BG }}>
+    <View style={{ flex: 1, backgroundColor: BG }}>
       <View style={[s.head, { paddingBottom: 24, backgroundColor: PURPLE }]}>
         <Logo size={28} />
         <Text style={[s.headT, { marginTop: 12 }]}>Establish Your Local Business Presence</Text>
@@ -4714,8 +4846,7 @@ function SellerSetupScreen({ defaultArea, onCreated, onLogout, loadErr }) {
       </View>
       <Msg t={loadErr} />
       <SellerSetup defaultArea={defaultArea} onCreated={onCreated} onCancel={onLogout} />
-      <View style={{ height: 30 }} />
-    </ScrollView>
+    </View>
   );
 }
 // ======================================================================
@@ -4786,7 +4917,7 @@ function DeleteAccountPage({ onBack, onDeleted }) {
   );
 }
 
-function Profile({ session, needLogin, onPartner, onRider, onLogout, onDelete, onOrders, lang, onLang, profile, loc, onLoc,
+function Profile({ session, needLogin, onPartner, onLogout, onDelete, onOrders, lang, onLang, profile, loc, onLoc,
   onAddr, onSupport, onNotif, onKhata, onPrivacy, onWishlist, onRecent }) {
   const guest = !session;
   const display = profile.name || (session ? session.email : 'Guest');
@@ -4900,9 +5031,6 @@ function Profile({ session, needLogin, onPartner, onRider, onLogout, onDelete, o
                 alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
               <Text style={{ color: BLUE, fontWeight: '800', fontSize: 17 }}>Create a Shop Profile</Text>
               <RNText style={{ fontSize: 20 }}>🏡✏️</RNText>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={onRider} activeOpacity={0.85} style={{ paddingVertical: 13, marginTop: 8, alignItems: 'center', borderWidth: 1, borderColor: '#c9d8ef', borderRadius: 14 }}>
-              <Text style={{ color: BLUE, fontWeight: '800' }}>🛵 Delivery Partner Login / Sign Up</Text>
             </TouchableOpacity>
           </GradientBox>
         </View>
@@ -5711,7 +5839,7 @@ function ProductForm({ shop, product, masterProduct, onClose, onDone }) {
   const p = product;
   const sellerCategories = Array.from(new Set(shopCats(shop).map(normalizeCategoryName).filter((c) => SHOP_CATS.includes(c))));
   const [f, setF] = useState({
-    name: p ? p.name : (masterProduct && masterProduct.name ? masterProduct.name : ''), brand: p ? (p.brand_name || '') : (masterProduct && masterProduct.brand_name ? masterProduct.brand_name : ''), cat: p && sellerCategories.includes(normalizeCategoryName(p.category)) ? normalizeCategoryName(p.category) : (masterProduct && sellerCategories.includes(normalizeCategoryName(masterProduct.category)) ? normalizeCategoryName(masterProduct.category) : (sellerCategories[0] || '')),  unit: p ? p.unit : 'kg',
+    name: p ? p.name : (masterProduct && masterProduct.name ? masterProduct.name : ''), brand: p ? (p.brand_name || '') : (masterProduct && masterProduct.brand_name ? masterProduct.brand_name : ''), cat: p && sellerCategories.includes(normalizeCategoryName(p.category)) ? normalizeCategoryName(p.category) : (masterProduct && sellerCategories.includes(normalizeCategoryName(masterProduct.category)) ? normalizeCategoryName(masterProduct.category) : (sellerCategories[0] || '')),  unit: p ? p.unit : (unitsForCategory(masterProduct?.category || sellerCategories[0] || '')[0] || 'piece'),
     price: p ? num(Number(p.price)) : '', op: p && p.original_price ? num(Number(p.original_price)) : '',
     discount: p && p.discount_percent ? String(p.discount_percent) : '',
 offerUntil: p && p.offer_expires_at ? String(p.offer_expires_at).slice(0, 10) : '',
@@ -5861,13 +5989,13 @@ offer_expires_at: !useVariants && discount > 0 && offerUntil ? offerUntil : null
         <Text style={s.label}>Category (only categories selected for your shop)</Text>
         {sellerCategories.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>
-            {sellerCategories.map((c) => <Chip key={c} t={c} on={normalizeCategoryName(f.cat) === c} color={PURPLE} onPress={() => set('cat')(c)} />)}
+            {sellerCategories.map((c) => <Chip key={c} t={c} on={normalizeCategoryName(f.cat) === c} color={PURPLE} onPress={() => setF((x) => ({ ...x, cat: c, unit: unitsForCategory(c).includes(x.unit) ? x.unit : unitsForCategory(c)[0] }))} />)}
           </View>
         ) : <Text style={{ color: ORANGE, fontSize: 12, marginBottom: 10 }}>First add a category in More → Manage Your Shop.</Text>}
         <Text style={s.label}>Product photo (optional)</Text>
         <PhotoPicker url={f.img} name={f.name || 'P'} size={90} onPick={pickPhoto} busy={pbusy} label={f.img ? "Change product photo" : "Upload product photo"} onRemove={() => setF({ ...f, img: '' })} />
         <Text style={s.label}>Unit (how you sell it)</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>{UNITS.map((u) => <Chip key={u} t={u} on={f.unit === u} onPress={() => set('unit')(u)} />)}</View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>{unitsForCategory(f.cat).map((u) => <Chip key={u} t={u} on={f.unit === u} onPress={() => set('unit')(u)} />)}</View>
         <View style={{ backgroundColor: '#102b4d', borderRadius: 14, borderWidth: 1, borderColor: LINE, padding: 12, marginBottom: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}><RNText style={{ color: INK, fontWeight: '900' }}>Sell with product variants</RNText><Text style={s.sub}>Different size, colour, storage, pack or unit = separate price and stock.</Text></View>
@@ -5918,9 +6046,10 @@ offer_expires_at: !useVariants && discount > 0 && offerUntil ? offerUntil : null
 }
 
 // ---------- Seller: choose an Admin Master Product before adding to shop ----------
-function MasterProductPicker({ products, shopCategories, onClose, onSelect, onAddNew }) {
+function MasterProductPicker({ products, shopCategories, onClose, onSelectMany, onAddNew }) {
   const sellerCategories = Array.from(new Set((shopCategories || []).map(normalizeCategoryName).filter((c) => SHOP_CATS.includes(c))));
   const [rows, setRows] = useState([]);
+  const [selectedIds, setSelectedIds] = useState([]);
   const [category, setCategory] = useState('all');
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -5953,15 +6082,112 @@ function MasterProductPicker({ products, shopCategories, onClose, onSelect, onAd
       {loading && <Text style={s.sub}>Loading products...</Text>}
       {!!error && <Text style={{ color: RED, fontSize: 12 }}>{error}</Text>}
       {!loading && !error && available.length === 0 && <Text style={s.empty}>No new products available in this category.</Text>}
-      <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 470 }}>
-        {available.map((item) => <TouchableOpacity key={item.id} onPress={() => onSelect(item)}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: LINE }}>
-          <Photo url={item.image_url} name={item.name} size={48} />
-          <View style={{ flex: 1 }}><RNText style={{ color: INK, fontWeight: '700' }}>{item.name}</RNText><RNText style={s.sub}>{item.category}{item.brand_name ? ' · Brand: ' + item.brand_name : ''}</RNText></View>
-          <RNText style={{ color: GREEN, fontWeight: '800' }}>Select ›</RNText>
-        </TouchableOpacity>)}
+      <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 410 }}>
+        {available.map((item) => {
+          const selected = selectedIds.includes(String(item.id));
+          return <TouchableOpacity key={item.id} onPress={() => setSelectedIds(old => selected ? old.filter(id => id !== String(item.id)) : [...old, String(item.id)])}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: LINE }}>
+            <Photo url={item.image_url} name={item.name} size={48} />
+            <View style={{ flex: 1 }}><RNText style={{ color: INK, fontWeight: '700' }}>{item.name}</RNText><RNText style={s.sub}>{item.category}{item.brand_name ? ' · Brand: ' + item.brand_name : ''}</RNText></View>
+            <View style={{ width: 23, height: 23, borderRadius: 12, borderWidth: 2, borderColor: selected ? GREEN : MUTE, backgroundColor: selected ? GREEN : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+              {selected && <RNText style={{ color: '#062b2b', fontSize: 14, fontWeight: '900' }}>✓</RNText>}
+            </View>
+          </TouchableOpacity>;
+        })}
       </ScrollView>
+      <View style={{ marginTop: 10, gap: 8 }}>
+        <Text style={{ color: GREEN, fontWeight: '800' }}>{selectedIds.length} products selected</Text>
+        <Btn t={'Continue with ' + selectedIds.length + ' products'} disabled={!selectedIds.length} onPress={() => onSelectMany(available.filter(item => selectedIds.includes(String(item.id))))} />
+      </View>
     </Sheet>
+  );
+}
+
+// ---------- Seller: bulk product entry (one vertical form for many products) ----------
+function BulkProductForm({ shop, items, onClose, onDone }) {
+  const categories = Array.from(new Set(shopCats(shop).map(normalizeCategoryName).filter(c => SHOP_CATS.includes(c))));
+  const [rows, setRows] = useState(() => (items || []).map(item => ({
+    ...item, category: categories.includes(normalizeCategoryName(item.category)) ? normalizeCategoryName(item.category) : (categories[0] || ''),
+    unit: (unitsForCategory(categories.includes(normalizeCategoryName(item.category)) ? normalizeCategoryName(item.category) : (categories[0] || ''))[0] || 'piece'), price: '', online_qty: '0', shop_qty: '0', useVariants: false,
+    variants: [{ variant_label: '', price: '', online_qty: '0', shop_qty: '0', unit: 'kg' }],
+  })));
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [completedIds, setCompletedIds] = useState([]);
+  const update = (id, patch) => setRows(old => old.map(x => String(x.id) === String(id) ? { ...x, ...patch } : x));
+  const updateVariant = (id, index, patch) => setRows(old => old.map(x => String(x.id) === String(id) ? {
+    ...x, variants: x.variants.map((v, i) => i === index ? { ...v, ...patch } : v)
+  } : x));
+  const saveAll = async () => {
+    if (busy) return;
+    for (const x of rows) {
+      if (!x.name || !(Number(x.price) > 0 && Number.isFinite(Number(x.price))) && !x.useVariants) { setMsg('Har product ka valid price enter karo.'); return; }
+      if (!categories.includes(normalizeCategoryName(x.category))) { setMsg('Har product ke liye valid shop category select karo.'); return; }
+      if (!x.useVariants && (!Number.isFinite(Number(x.online_qty)) || Number(x.online_qty) < 0 || !Number.isFinite(Number(x.shop_qty)) || Number(x.shop_qty) < 0)) { setMsg('Stock zero ya usse zyada hona chahiye.'); return; }
+      if (x.useVariants && (!x.variants.length || x.variants.some(v => !String(v.variant_label || '').trim() || !(Number(v.price) > 0) || !Number.isFinite(Number(v.online_qty)) || Number(v.online_qty) < 0 || !Number.isFinite(Number(v.shop_qty)) || Number(v.shop_qty) < 0))) { setMsg(x.name + ': har variant ka name, price aur stock sahi bharo.'); return; }
+    }
+    setBusy(true); setMsg('');
+    let savedCount = 0;
+    const pendingRows = rows.filter(x => !completedIds.includes(String(x.id)));
+    try {
+      for (const x of pendingRows) {
+        const firstPrice = x.useVariants ? Number(x.variants[0].price) : Number(x.price);
+        const product = {
+          name: String(x.name).trim(), brand_name: x.brand_name || null, category: normalizeCategoryName(x.category),
+          unit: x.unit || 'piece', price: firstPrice, original_price: null, discount_percent: 0,
+          offer_expires_at: null, description: null, image_url: x.image_url || null, low_alert: 5, active: true,
+          online_qty: x.useVariants ? 0 : Number(x.online_qty), shop_qty: x.useVariants ? 0 : Number(x.shop_qty),
+        };
+        const saved = await rpc('seller_save_product', { p_shop_id: shop.id, p_product_id: null, p_product: product });
+        if (x.useVariants) {
+          const savedRow = Array.isArray(saved) ? saved[0] : (saved && saved.product ? saved.product : saved);
+          const productId = savedRow && (savedRow.id || savedRow.product_id);
+          if (!productId) throw new Error('Product saved, but its ID was not returned for variants: ' + x.name);
+          const payload = x.variants.map(v => ({ id: null, variant_label: String(v.variant_label).trim(), attributes: {}, unit: v.unit || x.unit || 'piece', price: Number(v.price), original_price: null, online_qty: Number(v.online_qty), shop_qty: Number(v.shop_qty), active: true }));
+          await rpc('seller_save_product_variants', { p_shop_id: shop.id, p_product_id: productId, p_variants: payload });
+        }
+        savedCount += 1;
+        setCompletedIds(old => old.includes(String(x.id)) ? old : [...old, String(x.id)]);
+      }
+      onDone('✅ ' + (completedIds.length + savedCount) + ' products added successfully');
+    } catch (e) {
+      setMsg(savedCount ? (savedCount + ' products saved. Remaining products were not saved: ' + errMsg(e)) : errMsg(e));
+    } finally { setBusy(false); }
+  };
+  return (
+    <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: BG, zIndex: 50 }}>
+      <View style={[s.head, { borderRadius: 0 }]}>
+        <View style={s.rowB}><Text style={s.headT}>Add Multiple Products</Text><TouchableOpacity onPress={onClose}><Text style={{ color: '#fff', fontWeight: '800' }}>Close</Text></TouchableOpacity></View>
+        <Text style={[s.sub, { color: '#d2e4f5' }]}>{rows.length} selected · Fill details product by product</Text>
+      </View>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 24 }}>
+        {rows.map((x, index) => <View key={x.id} style={[s.card, { marginTop: 12, opacity: completedIds.includes(String(x.id)) ? 0.55 : 1 }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Photo url={x.image_url} name={x.name} size={52} />
+            <View style={{ flex: 1 }}><Text style={s.shopN}>{index + 1}. {x.name}</Text><Text style={s.sub}>{x.brand_name || 'Product'} · {x.category}</Text>{completedIds.includes(String(x.id)) && <Text style={{ color: GREEN, fontWeight: '800', fontSize: 11 }}>✓ Saved</Text>}</View>
+          </View>
+          <Text style={[s.label, { marginTop: 12 }]}>Shop category</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{categories.map(cat => <Chip key={cat} t={cat} on={x.category === cat} color={PURPLE} onPress={() => update(x.id, { category: cat, unit: unitsForCategory(cat).includes(x.unit) ? x.unit : unitsForCategory(cat)[0] })} />)}</View>
+          <Text style={s.label}>Unit</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{unitsForCategory(x.category).map(unit => <Chip key={unit} t={unit} on={x.unit === unit} onPress={() => update(x.id, { unit })} />)}</View>
+          <View style={[s.rowB, { marginTop: 8 }]}><Text style={{ color: INK, fontWeight: '800' }}>Has variants?</Text><Switch value={x.useVariants} onValueChange={value => update(x.id, { useVariants: value })} trackColor={{ false: '#52647c', true: TEAL }} /></View>
+          {!x.useVariants ? <>
+            <Field label="Price (₹)" value={x.price} onChangeText={v => update(x.id, { price: v })} keyboardType="decimal-pad" />
+            <Field label="Online stock" value={x.online_qty} onChangeText={v => update(x.id, { online_qty: v })} keyboardType="decimal-pad" />
+            <Field label="Shop stock" value={x.shop_qty} onChangeText={v => update(x.id, { shop_qty: v })} keyboardType="decimal-pad" />
+          </> : <>
+            {x.variants.map((v, vi) => <View key={vi} style={{ borderTopWidth: 1, borderTopColor: LINE, paddingTop: 9, marginTop: 8 }}>
+              <View style={s.rowB}><Text style={{ color: INK, fontWeight: '800' }}>Variant {vi + 1}</Text><TouchableOpacity onPress={() => update(x.id, { variants: x.variants.filter((_, i) => i !== vi) })}><Text style={{ color: RED }}>Remove</Text></TouchableOpacity></View>
+              <Field label="Variant name" value={v.variant_label} onChangeText={value => updateVariant(x.id, vi, { variant_label: value })} placeholder="e.g. 1 kg / Large / Red" />
+              <View style={{ flexDirection: 'row', gap: 8 }}><View style={{ flex: 1 }}><Field label="Price (₹)" value={v.price} onChangeText={value => updateVariant(x.id, vi, { price: value })} keyboardType="decimal-pad" /></View><View style={{ flex: 1 }}><Field label="Online stock" value={v.online_qty} onChangeText={value => updateVariant(x.id, vi, { online_qty: value })} keyboardType="decimal-pad" /></View></View>
+              <View style={{ flexDirection: 'row', gap: 8 }}><View style={{ flex: 1 }}><Field label="Shop stock" value={v.shop_qty} onChangeText={value => updateVariant(x.id, vi, { shop_qty: value })} keyboardType="decimal-pad" /></View><View style={{ flex: 1 }}><Field label="Unit" value={v.unit} onChangeText={value => updateVariant(x.id, vi, { unit: value })} /></View></View>
+            </View>)}
+            <Btn small kind="o" t="+ Add variant" onPress={() => update(x.id, { variants: [...x.variants, { variant_label: '', price: '', online_qty: '0', shop_qty: '0', unit: x.unit }] })} />
+          </>}
+        </View>)}
+        <View style={{ paddingHorizontal: 14 }}><Msg t={msg} /><Btn t={busy ? 'Saving products...' : 'Save Remaining ' + (rows.length - completedIds.length) + ' Products'} disabled={busy || completedIds.length === rows.length} onPress={saveAll} style={{ minHeight: 52, marginTop: 8 }} /></View>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -5973,6 +6199,7 @@ function SellerProducts({ shop, setShop, products, reloadP, productsLoading, add
   const [showF, setShowF] = useState(false);
   const [edit, setEdit] = useState(null);
   const [selectedMaster, setSelectedMaster] = useState(null);
+  const [bulkMasters, setBulkMasters] = useState(null);
   const [msg, setMsg] = useState('');
   const [visibleCount, setVisibleCount] = useState(20);
   const [variantStock, setVariantStock] = useState({});
@@ -6024,7 +6251,7 @@ function SellerProducts({ shop, setShop, products, reloadP, productsLoading, add
           title="All Products"
           color={PURPLE}
           sub={visibleProducts.length + ' products in total'}
-          right={<Btn small kind="w" t="+ Add Product" onPress={() => { if (!canManage) { onRequireSubscription(); return; } setEdit(null); setSelectedMaster(null); setAddOpen(true); }} />}
+          right={<Btn small kind="w" t="+ Add Products" onPress={() => { if (!canManage) { onRequireSubscription(); return; } setEdit(null); setSelectedMaster(null); setBulkMasters(null); setAddOpen(true); }} />}
         />
         <Msg t={msg} ok={msg.startsWith('✅')} />
         <Msg t={perr} />
@@ -6099,8 +6326,12 @@ function SellerProducts({ shop, setShop, products, reloadP, productsLoading, add
         <View style={{ height: 30 }} />
       </ScrollView>
       {addOpen && <MasterProductPicker products={products} shopCategories={sellerCategories} onClose={() => setAddOpen(false)}
-        onSelect={(item) => { setSelectedMaster(item); setAddOpen(false); }}
+        onSelectMany={(items) => { setBulkMasters(items); setAddOpen(false); }}
         onAddNew={() => { setSelectedMaster({ manual: true }); setAddOpen(false); }} />}
+      {!!bulkMasters && (
+        <BulkProductForm shop={shop} items={bulkMasters} onClose={() => setBulkMasters(null)}
+          onDone={(message) => { setBulkMasters(null); setMsg(message); reloadP(); }} />
+      )}
       {(selectedMaster || edit) && (
         <ProductForm shop={shop} setShop={setShop} product={edit} masterProduct={selectedMaster}
           onClose={() => { setEdit(null); setSelectedMaster(null); setAddOpen(false); }} onDone={done} />
@@ -7966,6 +8197,26 @@ function AppContent() {
     });
     return active;
   }, []);
+  const loadCategoryUnitOptions = useCallback(async () => {
+    try {
+      const rows = await api('/rest/v1/product_category_units?select=category_id,product_categories(name),product_units(name,is_active)&order=category_id.asc');
+      const map = {};
+      (Array.isArray(rows) ? rows : []).forEach((row) => {
+        const categoryName = row?.product_categories?.name;
+        const unitName = row?.product_units?.name;
+        if (!categoryName || !unitName || row?.product_units?.is_active === false) return;
+        const key = normalizeCategoryName(categoryName);
+        if (!map[key]) map[key] = [];
+        if (!map[key].includes(unitName)) map[key].push(unitName);
+      });
+      CATEGORY_UNIT_MAP = map;
+      setProductCategories((prev) => prev.slice());
+    } catch (e) { console.log('Category unit load error:', e?.message || e); }
+  }, []);
+  useEffect(() => {
+    const timer = setInterval(() => { loadCategoryUnitOptions(); }, 30000);
+    return () => clearInterval(timer);
+  }, [loadCategoryUnitOptions]);
   // Buyer and seller category lists follow the active categories configured by Admin.
   // Admin image_url is used when an icon image is uploaded; otherwise use the unique white outline icon.
   CATS = productCategories.map((x) => ({
@@ -8227,6 +8478,7 @@ function AppContent() {
       const sloc = await store.get('loc');
       if (sloc) { try { setLoc(JSON.parse(sloc)); } catch (e) { /* ignore broken saved location */ } }
       try { await loadProductCategories(); } catch (e) { console.log('Category load error:', e); }
+      await loadCategoryUnitOptions();
       loadData(false);
       const ss = await sessionStore.get();
       if (ss) {
@@ -8397,7 +8649,7 @@ function AppContent() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: BG }}>
         <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
-        <AuthScreen role={authRole} onSession={onSession} onClose={() => setAuthRole(null)} onRider={() => setAuthRole('rider')} />
+        <AuthScreen role={authRole} onSession={onSession} onClose={() => setAuthRole(null)} />
       </SafeAreaView>
     );
   }
@@ -8495,7 +8747,7 @@ function AppContent() {
   } else if (tab === 'orders') {
     body = <BuyerOrders session={session} needLogin={needLogin} onReorder={reorder} />;
   } else {
-    body = <Profile session={session} needLogin={needLogin} onPartner={() => setAuthRole('seller')} onRider={() => setAuthRole('rider')}
+    body = <Profile session={session} needLogin={needLogin} onPartner={() => setAuthRole('seller')}
       onLogout={logout} onDelete={() => setPage('deleteAccount')} onOrders={() => pick('orders')} lang={lang} onLang={onLang} profile={profile}
       loc={loc} onLoc={() => setLocOpen(true)} onAddr={() => setPage('addr')}
       onSupport={() => setPage('support')} onNotif={() => setPage('notif')} onKhata={() => setPage('khata')}
