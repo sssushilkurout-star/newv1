@@ -3267,6 +3267,8 @@ function ShopScreen({ shop, focusId, categoryFilter, cart, onBack, onAdd, onCart
   const [ld, setLd] = useState(true);
   const [err, setErr] = useState('');
   const [cat, setCat] = useState(categoryFilter || 'All');
+  const [productCatFilter, setProductCatFilter] = useState('all');
+  const [productCategoryRows, setProductCategoryRows] = useState([]);
   const [q, setQ] = useState('');
   const [lo, setLo] = useState('');
   const [hi, setHi] = useState('');
@@ -3302,12 +3304,30 @@ function ShopScreen({ shop, focusId, categoryFilter, cart, onBack, onAdd, onCart
       .catch((e) => setErr(errMsg(e))).finally(() => setLd(false));
   }, [shop.id, focusId]);
 
+  useEffect(() => {
+    let live = true;
+    const parentIds = [...new Set((ps || []).map(p => p.shop_category_id).filter(Boolean))];
+    if (!parentIds.length) { setProductCategoryRows([]); setProductCatFilter('all'); return undefined; }
+    api('/rest/v1/product_categories?select=id,name,shop_category_id,icon_name,image_url&shop_category_id=in.(' + parentIds.map(encodeURIComponent).join(',') + ')&is_active=eq.true&order=sort_order.asc,name.asc')
+      .then(rows => { if (live) setProductCategoryRows(Array.isArray(rows) ? rows : []); })
+      .catch(e => { if (live) setErr(errMsg(e)); });
+    return () => { live = false; };
+  }, [ps]);
+
   const cats = ['All', ...SHOP_CATS.filter((c) => ps.some((p) => normalizeCategoryName(p.category) === c))];
   const list = ps.filter((p) =>
     (categoryFilter ? String(normalizeCategoryName(p.category)).toLowerCase() === String(categoryFilter).toLowerCase() : (cat === 'All' || normalizeCategoryName(p.category) === cat)) &&
-    (!q || matchText((p.name || '') + ' ' + (p.category || ''), q)) &&
+    (productCatFilter === 'all' || String(p.product_category_id || '') === String(productCatFilter)) &&
+    (!q || matchText((p.name || '') + ' ' + (p.category || '') + ' ' + (productCategoryRows.find(x => String(x.id) === String(p.product_category_id))?.name || ''), q)) &&
     (!lo || p.price >= Number(lo)) && (!hi || p.price <= Number(hi))
   );
+  const categoryGroups = Array.from(list.reduce((map, p) => {
+    const meta = productCategoryRows.find(x => String(x.id) === String(p.product_category_id));
+    const key = meta ? String(meta.id) : 'legacy:' + String(p.category || 'Uncategorised');
+    if (!map.has(key)) map.set(key, { name: meta?.name || p.category || 'Uncategorised', products: [] });
+    map.get(key).products.push(p);
+    return map;
+  }, new Map()).values());
   const mine = cart && cart.shops && cart.shops[shop.id] ? cart.shops[shop.id].items : {};
   const cnt = Object.keys(mine).length;
   const tot = Object.values(mine).reduce((t, i) => t + i.p.price * i.qty, 0);
@@ -3371,6 +3391,11 @@ function ShopScreen({ shop, focusId, categoryFilter, cart, onBack, onAdd, onCart
               {cats.map((c) => <Chip key={c} t={c} on={cat === c} onPress={() => setCat(c)} />)}
             </ScrollView>
           )}
+          <Text style={s.label}>Product Category</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+            <Chip t="All Product Categories" on={productCatFilter === 'all'} onPress={() => setProductCatFilter('all')} />
+            {productCategoryRows.filter(x => !categoryFilter || ps.some(p => String(p.shop_category_id) === String(x.shop_category_id) && normalizeCategoryName(p.category) === normalizeCategoryName(categoryFilter))).map(row => <Chip key={row.id} t={row.name} on={String(productCatFilter) === String(row.id)} onPress={() => setProductCatFilter(row.id)} />)}
+          </ScrollView>
           <Text style={s.label}>Price range (₹)</Text>
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <TextInput
