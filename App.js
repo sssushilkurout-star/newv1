@@ -2597,61 +2597,103 @@ function BuyerSavedProducts({ title, items, onBack, onProduct, wishlistIds, onTo
 
 function HomeDesignSections({ design, categories, products, shops, onShop, onProduct, onCategory, wishlistIds, onToggleWishlist }) {
   const sections = Array.isArray(design?.config?.sections) ? design.config.sections.filter((item) => item && item.enabled !== false) : [];
+  const page = design?.config?.page || {};
+  const dark = page.theme === 'dark_marketplace';
+  const pageBg = page.background || (dark ? '#07142B' : BG);
+  const surface = page.surface_color || (dark ? '#0F2547' : SURFACE);
+  const textColor = page.text_color || (dark ? '#FFFFFF' : INK);
+  const mutedColor = page.muted_text_color || (dark ? '#9FB3D1' : MUTE);
+  const accent = page.accent_color || (dark ? '#2DD4BF' : BLUE);
+  const radius = Math.max(8, Math.min(28, Number(page.border_radius) || 16));
+  const spacing = Math.max(8, Math.min(28, Number(page.content_spacing) || 16));
+  const { width } = useWindowDimensions();
+  const [expanded, setExpanded] = useState({});
   if (!sections.length) return null;
+  const toggleExpanded = (id) => setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
+  const heading = (section, id) => (
+    <View style={{ marginHorizontal: 14, marginBottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View style={{ flex: 1 }}>
+        {!!section.title && <Text style={{ color: textColor, fontSize: 18, fontWeight: '900' }}>{String(section.title).trim()}</Text>}
+        {!!section.subtitle && <Text style={{ color: mutedColor, fontSize: 12, marginTop: 3 }}>{String(section.subtitle).trim()}</Text>}
+      </View>
+      {!!section.see_all && <TouchableOpacity onPress={() => toggleExpanded(id)} hitSlop={8}>
+        <Text style={{ color: accent, fontSize: 12, fontWeight: '800' }}>{expanded[id] ? 'Show less' : (section.see_all.label || 'See all')}</Text>
+      </TouchableOpacity>}
+    </View>
+  );
   return (
-    <>
+    <View style={{ backgroundColor: pageBg, paddingBottom: 6 }}>
       {sections.map((section, index) => {
         const key = String(section.id || section.type + '-' + index);
         const title = String(section.title || '').trim();
         const subtitle = String(section.subtitle || '').trim();
         const limit = Math.max(1, Math.min(12, Number(section.limit) || 8));
+        const isExpanded = !!expanded[key];
+        const columns = Math.max(1, Math.min(4, Number(section.columns) || 2));
+        const cardGap = 10;
+        const cardWidth = Math.max(110, Math.floor((width - 28 - cardGap * (columns - 1)) / columns));
         if (section.type === 'banner') return (
-          <View key={key} style={{ marginHorizontal: 14, marginTop: 13, borderRadius: 19, minHeight: 142, padding: 18, backgroundColor: section.background || '#123b70', overflow: 'hidden', justifyContent: 'center' }}>
+          <View key={key} style={{ marginHorizontal: 14, marginTop: spacing - 3, borderRadius: Math.max(8, Number(section.border_radius) || radius), minHeight: Math.max(110, Math.min(280, Number(section.height) || 142)), padding: spacing, backgroundColor: section.background || page.primary_color || '#123b70', overflow: 'hidden', justifyContent: 'center' }}>
             {!!section.image_url && <Image source={{ uri: section.image_url }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%', opacity: 0.34 }} resizeMode="cover" />}
-            {!!title && <Text style={{ color: '#fff', fontSize: 22, fontWeight: '900' }}>{title}</Text>}
-            {!!subtitle && <Text style={{ color: '#fff', fontSize: 13, marginTop: 7, lineHeight: 19 }}>{subtitle}</Text>}
+            {!!title && <Text style={{ color: section.text_color || textColor, fontSize: Math.min(26, Math.max(18, Math.round(width * 0.055))), fontWeight: '900', textAlign: section.alignment === 'center' ? 'center' : 'left' }}>{title}</Text>}
+            {!!subtitle && <Text style={{ color: section.text_color || textColor, fontSize: 13, marginTop: 7, lineHeight: 19, textAlign: section.alignment === 'center' ? 'center' : 'left' }}>{subtitle}</Text>}
           </View>
         );
         if (section.type === 'text') return (
-          <View key={key} style={{ marginHorizontal: 14, marginTop: 15, padding: 15, borderRadius: 15, backgroundColor: section.background || SURFACE, borderWidth: 1, borderColor: LINE }}>
-            {!!title && <Text style={[s.h, { marginBottom: 3 }]}>{title}</Text>}
-            {!!subtitle && <Text style={s.sub}>{subtitle}</Text>}
+          <View key={key} style={{ marginHorizontal: 14, marginTop: spacing - 1, padding: spacing, borderRadius: radius, backgroundColor: section.background || surface, borderWidth: 1, borderColor: page.border_color || (dark ? '#203B60' : LINE) }}>
+            {!!title && <Text style={{ color: textColor, fontSize: 17, fontWeight: '900', marginBottom: 3 }}>{title}</Text>}
+            {!!subtitle && <Text style={{ color: mutedColor, fontSize: 13 }}>{subtitle}</Text>}
           </View>
         );
-        if (section.type === 'categories') return (
-          <View key={key} style={{ marginTop: 15 }}>
-            {!!title && <Text style={[s.h, { marginHorizontal: 14 }]}>{title}</Text>}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 5 }}>
-              {categories.map((item) => <Chip key={item.k} t={item.k} onPress={() => onCategory(item.k)} />)}
-            </ScrollView>
-          </View>
-        );
-        if (section.type === 'products') {
-          const list = products.filter((item) => !section.category || String(normalizeCategoryName(item.category)).toLowerCase() === String(normalizeCategoryName(section.category)).toLowerCase()).slice(0, limit);
+        if (section.type === 'categories') {
+          const items = isExpanded ? categories : categories.slice(0, limit);
           return (
-            <View key={key} style={{ marginTop: 15 }}>
-              {!!title && <Text style={[s.h, { marginHorizontal: 14 }]}>{title}</Text>}
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingHorizontal: 14 }}>
-                {list.map((item) => <ProductTile key={String(item.id)} p={item} onProduct={onProduct} saved={wishlistIds.includes(String(item.id))} onToggleWishlist={onToggleWishlist} />)}
-              </View>
-              {!list.length && <Text style={[s.sub, { marginHorizontal: 14 }]}>Products will appear here when available.</Text>}
+            <View key={key} style={{ marginTop: spacing }}>
+              {heading(section, key)}
+              {section.layout === 'grid' ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 14, gap: 8 }}>
+                  {items.map((item) => <TouchableOpacity key={item.k} onPress={() => onCategory(item.k)} style={{ width: Math.floor((width - 28 - 8 * (columns - 1)) / columns), minHeight: 44, padding: 9, borderRadius: 12, backgroundColor: surface, borderWidth: 1, borderColor: dark ? '#203B60' : LINE, justifyContent: 'center', alignItems: 'center' }}>
+                    <Text style={{ color: textColor, fontSize: 12, fontWeight: '700', textAlign: 'center' }} numberOfLines={2}>{item.k}</Text>
+                  </TouchableOpacity>)}
+                </View>
+              ) : <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, paddingTop: 5 }}>
+                {items.map((item) => <Chip key={item.k} t={item.k} onPress={() => onCategory(item.k)} color={accent} />)}
+              </ScrollView>}
+            </View>
+          );
+        }
+        if (section.type === 'products') {
+          const filtered = products.filter((item) => !section.category || String(normalizeCategoryName(item.category)).toLowerCase() === String(normalizeCategoryName(section.category)).toLowerCase());
+          const sorted = section.sort === 'newest' ? [...filtered].sort((a,b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)) : filtered;
+          const list = sorted.slice(0, isExpanded ? 12 : limit);
+          return (
+            <View key={key} style={{ marginTop: spacing }}>
+              {heading(section, key)}
+              {section.layout === 'horizontal' ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, gap: 10 }}>
+                {list.map((item) => <ProductTile key={String(item.id)} p={item} cardWidth={Math.min(210, Math.max(138, Math.round(width * 0.46)))} onProduct={onProduct} saved={wishlistIds.includes(String(item.id))} onToggleWishlist={onToggleWishlist} />)}
+              </ScrollView> : <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', columnGap: cardGap, rowGap: 10, paddingHorizontal: 14 }}>
+                {list.map((item) => <ProductTile key={String(item.id)} p={item} cardWidth={cardWidth} onProduct={onProduct} saved={wishlistIds.includes(String(item.id))} onToggleWishlist={onToggleWishlist} />)}
+              </View>}
+              {!list.length && <Text style={{ color: mutedColor, marginHorizontal: 14 }}>Products will appear here when available.</Text>}
             </View>
           );
         }
         if (section.type === 'shops') {
-          const list = shops.filter((item) => !section.category || shopCats(item).some((name) => String(name).toLowerCase() === String(section.category).toLowerCase())).slice(0, limit);
+          const filtered = shops.filter((item) => !section.category || shopCats(item).some((name) => String(name).toLowerCase() === String(section.category).toLowerCase()));
+          const list = filtered.slice(0, isExpanded ? 12 : limit);
           return (
-            <View key={key} style={{ marginTop: 15 }}>
-              {!!title && <Text style={[s.h, { marginHorizontal: 14 }]}>{title}</Text>}
+            <View key={key} style={{ marginTop: spacing }}>
+              {heading(section, key)}
               <View style={{ paddingHorizontal: 14 }}>
-                {list.map((item) => <ShopMini key={String(item.id)} x={item} onPress={onShop} />)}
+                {list.map((item) => <ShopMini key={String(item.id)} x={section.show_distance === false ? { ...item, _distanceKm: null } : item} onPress={onShop} />)}
+                {!list.length && <Text style={{ color: mutedColor, paddingVertical: 10 }}>{section.empty_state || 'No shops available right now.'}</Text>}
               </View>
             </View>
           );
         }
         return null;
       })}
-    </>
+    </View>
   );
 }
 
