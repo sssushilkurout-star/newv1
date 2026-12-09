@@ -3325,11 +3325,17 @@ function ShopScreen({ shop, focusId, categoryFilter, cart, onBack, onAdd, onCart
         </View>
 
         <View style={s.card}>
-          <Text style={s.h}>Products ({list.length})</Text>
+          <Text style={s.h}>Products by Category ({list.length})</Text>
           {ld && <SkeletonRows count={3} compact />}
           <Msg t={err} />
           {!ld && list.length === 0 && !err && <Text style={s.empty}>No products found.</Text>}
-          {list.map((p) => {
+          {categoryGroups.map((group) => (
+            <View key={group.name} style={{ marginTop: 12 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, paddingBottom: 7, borderBottomWidth: 1, borderBottomColor: LINE }}>
+                <RNText style={{ color: INK, fontSize: 16, fontWeight: '900' }}>{group.name}</RNText>
+                <Tag t={String(group.products.length) + ' products'} kind="b" />
+              </View>
+              {group.products.map((p) => {
             const inCart = Object.values(mine).find(i => String(i.p.id) === String(p.id));
             const hasVariants = (p.variants || []).length > 0;
             const variantStock = hasVariants ? p.variants.filter(v => v.active !== false).reduce((n,v) => n + Number(v.online_qty || 0), 0) : Number(p.online_qty);
@@ -3367,7 +3373,10 @@ function ShopScreen({ shop, focusId, categoryFilter, cart, onBack, onAdd, onCart
                     <Btn small t="Add" onPress={() => setSheet(p)} disabled={!shop.is_open} />}
               </View>
             );
-          })}
+
+              })}
+            </View>
+          ))}
         </View>
 
         </> : <BuyerEventPackages shop={shop} onAdd={onAdd} />}
