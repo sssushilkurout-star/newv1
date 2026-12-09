@@ -9033,7 +9033,7 @@ function AppContent() {
           ['cats', '🗂️', 'Categories'],
           ['orders', '📦', 'Orders'],
           ['profile', '👤', 'Profile'],
-        ]} />
+        ]} bottomInset={insets.bottom} />
       )}
       {locOpen && <LocSheet loc={loc} onClose={() => setLocOpen(false)} onSave={saveLoc} />}
       {showFirstLoginTrust && <FirstLoginTrustModal lang={lang} onContinue={() => { store.set('buyer_first_login_trust_v1', '1'); setShowFirstLoginTrust(false); }} />}
