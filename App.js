@@ -6354,7 +6354,7 @@ function BulkProductForm({ shop, items, onClose, onDone }) {
         {rows.map((x, index) => <View key={x.id} style={[s.card, { marginTop: 12, opacity: completedIds.includes(String(x.id)) ? 0.55 : 1 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <PhotoPicker url={x.image_url} name={x.name} size={68} onPick={() => pickBulkPhoto(x.id)} busy={photoBusyId === String(x.id)} label={x.image_url ? "Change photo" : "Select photo"} onRemove={() => update(x.id, { image_url: "" })} />
-            <View style={{ flex: 1 }}><Text style={s.shopN}>{index + 1}. {x.name}</Text><Text style={s.sub}>{x.brand_name || 'Product'} · {x.category}</Text>{completedIds.includes(String(x.id)) && <Text style={{ color: GREEN, fontWeight: '800', fontSize: 11 }}>✓ Saved</Text>}</View>
+            <View style={{ flex: 1 }}><VoiceProductNameField label={'Product ' + (index + 1) + ' name'} value={x.name} onChange={value => update(x.id, { name: value })} /><Text style={s.sub}>{x.brand_name || 'Product'} · {x.category}</Text>{completedIds.includes(String(x.id)) && <Text style={{ color: GREEN, fontWeight: '800', fontSize: 11 }}>✓ Saved</Text>}</View>
           </View>
           <Text style={[s.label, { marginTop: 12 }]}>Shop Category</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{shopCategoryRows.map(cat => <Chip key={cat.id} t={cat.name} on={String(x.shop_category_id) === String(cat.id)} color={PURPLE} onPress={() => update(x.id, { category: normalizeCategoryName(cat.name), shop_category_id: cat.id, product_category_id: '', unit: unitsForCategory(cat.name)[0] || x.unit })} />)}</View>
