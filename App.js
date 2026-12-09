@@ -8213,6 +8213,10 @@ function AppContent() {
       setProductCategories((prev) => prev.slice());
     } catch (e) { console.log('Category unit load error:', e?.message || e); }
   }, []);
+  useEffect(() => {
+    const timer = setInterval(() => { loadCategoryUnitOptions(); }, 30000);
+    return () => clearInterval(timer);
+  }, [loadCategoryUnitOptions]);
   // Buyer and seller category lists follow the active categories configured by Admin.
   // Admin image_url is used when an icon image is uploaded; otherwise use the unique white outline icon.
   CATS = productCategories.map((x) => ({
