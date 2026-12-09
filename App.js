@@ -5963,12 +5963,13 @@ function VoiceProductNameField({ value, onChange, label = 'Product name' }) {
 function ProductForm({ shop, product, masterProduct, onClose, onDone }) {
   const p = product;
   const [shopCategoryRows, setShopCategoryRows] = useState([]);
-  const [shopCategoryId, setShopCategoryId] = useState(p?.shop_category_id || '');
+  const [shopCategoryId, setShopCategoryId] = useState(p?.shop_category_id || masterProduct?.shop_category_id || '');
   const [productCategoryRows, setProductCategoryRows] = useState([]);
-  const [productCategoryId, setProductCategoryId] = useState(p?.product_category_id || '');
+  const [productCategoryId, setProductCategoryId] = useState(p?.product_category_id || masterProduct?.product_category_id || '');
   const sellerCategories = Array.from(new Set(shopCats(shop).map(normalizeCategoryName).filter((c) => SHOP_CATS.includes(c))));
+  const masterShopCategory = normalizeCategoryName(masterProduct?.shop_category_name || '');
   const [f, setF] = useState({
-    name: p ? p.name : (masterProduct && masterProduct.name ? masterProduct.name : ''), brand: p ? (p.brand_name || '') : (masterProduct && masterProduct.brand_name ? masterProduct.brand_name : ''), cat: p && sellerCategories.includes(normalizeCategoryName(p.category)) ? normalizeCategoryName(p.category) : (masterProduct && sellerCategories.includes(normalizeCategoryName(masterProduct.category)) ? normalizeCategoryName(masterProduct.category) : (sellerCategories[0] || '')),  unit: p ? p.unit : (unitsForCategory(masterProduct?.category || sellerCategories[0] || '')[0] || 'piece'),
+    name: p ? p.name : (masterProduct && masterProduct.name ? masterProduct.name : ''), brand: p ? (p.brand_name || '') : (masterProduct && masterProduct.brand_name ? masterProduct.brand_name : ''), cat: p && sellerCategories.includes(normalizeCategoryName(p.category)) ? normalizeCategoryName(p.category) : (masterShopCategory && sellerCategories.includes(masterShopCategory) ? masterShopCategory : (sellerCategories[0] || '')),  unit: p ? p.unit : (unitsForCategory(masterShopCategory || sellerCategories[0] || '')[0] || 'piece'),
     price: p ? num(Number(p.price)) : '', op: p && p.original_price ? num(Number(p.original_price)) : '',
     discount: p && p.discount_percent ? String(p.discount_percent) : '',
 offerUntil: p && p.offer_expires_at ? String(p.offer_expires_at).slice(0, 10) : '',
@@ -5995,7 +5996,7 @@ offerUntil: p && p.offer_expires_at ? String(p.offer_expires_at).slice(0, 10) : 
         const active = (Array.isArray(rows) ? rows : []).map(x => x.shop_categories).filter(x => x && x.is_active !== false);
         if (!live) return;
         setShopCategoryRows(active);
-        const preferred = active.find(x => String(x.id) === String(p?.shop_category_id)) || active.find(x => normalizeCategoryName(x.name) === normalizeCategoryName(masterProduct?.category));
+        const preferred = active.find(x => String(x.id) === String(p?.shop_category_id || masterProduct?.shop_category_id)) || active.find(x => normalizeCategoryName(x.name) === normalizeCategoryName(masterProduct?.shop_category_name));
         if (preferred && !shopCategoryId) { setShopCategoryId(preferred.id); setF(old => ({ ...old, cat: normalizeCategoryName(preferred.name) })); }
       } catch (e) { if (live) setMsg('Shop categories load nahi hui: ' + errMsg(e)); }
     })();
@@ -6210,6 +6211,7 @@ offer_expires_at: !useVariants && discount > 0 && offerUntil ? offerUntil : null
 function MasterProductPicker({ products, shopCategories, onClose, onSelectMany, onAddNew }) {
   const sellerCategories = Array.from(new Set((shopCategories || []).map(normalizeCategoryName).filter((c) => SHOP_CATS.includes(c))));
   const [rows, setRows] = useState([]);
+  const [categoryRows, setCategoryRows] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
   const [category, setCategory] = useState('all');
   const [query, setQuery] = useState('');
@@ -6219,17 +6221,28 @@ function MasterProductPicker({ products, shopCategories, onClose, onSelectMany, 
     let live = true;
     (async () => {
       try {
-        const data = await api('/rest/v1/master_products?select=id,name,category,image_url,brand_name&order=name.asc');
-        if (live) setRows(Array.isArray(data) ? data : []);
+        const [data, cats] = await Promise.all([
+          api('/rest/v1/master_products?select=id,name,category,image_url,brand_name&order=name.asc'),
+          api('/rest/v1/product_categories?select=id,name,shop_category_id,shop_categories(name)&is_active=eq.true&order=sort_order.asc,name.asc')
+        ]);
+        if (live) {
+          setRows(Array.isArray(data) ? data : []);
+          setCategoryRows(Array.isArray(cats) ? cats : []);
+        }
       } catch (e) { if (live) setError(errMsg(e)); }
       finally { if (live) setLoading(false); }
     })();
     return () => { live = false; };
   }, []);
   const existing = new Set((products || []).map((p) => String(p.name || '').trim().toLocaleLowerCase()));
-  const available = rows.filter((x) => sellerCategories.includes(normalizeCategoryName(x.category)) && !existing.has(String(x.name || '').trim().toLocaleLowerCase()) &&
-    (category === 'all' || normalizeCategoryName(x.category) === category) && (!query || matchText((x.name || '') + ' ' + (x.category || ''), query)));
-  const categories = sellerCategories.filter((c) => rows.some((x) => normalizeCategoryName(x.category) === c));
+  const available = rows.map(item => {
+    const cat = categoryRows.find(row => normalizeCategoryName(row.name) === normalizeCategoryName(item.category) &&
+      sellerCategories.includes(normalizeCategoryName(row.shop_categories?.name)));
+    return cat ? { ...item, product_category_id: cat.id, shop_category_id: cat.shop_category_id, shop_category_name: cat.shop_categories?.name } : null;
+  }).filter(x => x && !existing.has(String(x.name || '').trim().toLocaleLowerCase()) &&
+    (category === 'all' || normalizeCategoryName(x.category) === category) &&
+    (!query || matchText((x.name || '') + ' ' + (x.category || ''), query)));
+  const categories = [...new Set(available.map(x => normalizeCategoryName(x.category)))].sort();
   return (
     <Sheet onClose={onClose}>
       <View style={s.rowB}><Text style={s.h}>Choose a Product</Text><TouchableOpacity onPress={onClose}><Text style={{ color: MUTE }}>Close</Text></TouchableOpacity></View>
@@ -6270,8 +6283,8 @@ function BulkProductForm({ shop, items, onClose, onDone }) {
   const [shopCategoryRows, setShopCategoryRows] = useState([]);
   const [productCategoryRows, setProductCategoryRows] = useState([]);
   const [rows, setRows] = useState(() => (items || []).map(item => ({
-    ...item, shop_category_id: '', product_category_id: '', category: categories.includes(normalizeCategoryName(item.category)) ? normalizeCategoryName(item.category) : (categories[0] || ''),
-    unit: (unitsForCategory(categories.includes(normalizeCategoryName(item.category)) ? normalizeCategoryName(item.category) : (categories[0] || ''))[0] || 'piece'), price: '', online_qty: '0', shop_qty: '0', useVariants: false,
+    ...item, shop_category_id: item.shop_category_id || '', product_category_id: item.product_category_id || '', category: categories.includes(normalizeCategoryName(item.shop_category_name)) ? normalizeCategoryName(item.shop_category_name) : (categories[0] || ''),
+    unit: (unitsForCategory(categories.includes(normalizeCategoryName(item.shop_category_name)) ? normalizeCategoryName(item.shop_category_name) : (categories[0] || ''))[0] || 'piece'), price: '', online_qty: '0', shop_qty: '0', useVariants: false,
     variants: [{ variant_label: '', price: '', online_qty: '0', shop_qty: '0', unit: 'kg' }],
   })));
   const [busy, setBusy] = useState(false);
@@ -6290,8 +6303,9 @@ function BulkProductForm({ shop, items, onClose, onDone }) {
         const activeLinks = (Array.isArray(links) ? links : []).map(x => x.shop_categories).filter(x => x && x.is_active !== false);
         setShopCategoryRows(activeLinks); setProductCategoryRows(Array.isArray(cats) ? cats : []);
         setRows(old => old.map(x => {
-          const parent = activeLinks.find(y => normalizeCategoryName(y.name) === normalizeCategoryName(x.category));
-          return { ...x, shop_category_id: parent?.id || '', product_category_id: '' };
+          const parent = activeLinks.find(y => String(y.id) === String(x.shop_category_id || '') || normalizeCategoryName(y.name) === normalizeCategoryName(x.shop_category_name));
+          const child = (Array.isArray(cats) ? cats : []).find(y => String(y.id) === String(x.product_category_id || '') && String(y.shop_category_id) === String(parent?.id || ''));
+          return { ...x, shop_category_id: parent?.id || '', product_category_id: child?.id || '' };
         }));
       } catch (e) { setMsg('Categories load nahi hui: ' + errMsg(e)); }
     })();
