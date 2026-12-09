@@ -281,6 +281,9 @@ try { Loc = require('expo-location'); } catch (e) { Loc = null; }
 let Pick = null;
 try { Pick = require('expo-image-picker'); } catch (e) { Pick = null; }
 const ImagePicker = Pick;
+let SpeechRecognitionModule = null;
+try { SpeechRecognitionModule = require('expo-speech-recognition').ExpoSpeechRecognitionModule; } catch (e) { SpeechRecognitionModule = null; }
+let activeSpeechStop = null;
 let ImgManip = null;
 try { ImgManip = require('expo-image-manipulator'); } catch (e) { ImgManip = null; }
 let ExLink = null;
@@ -5857,6 +5860,103 @@ function SellerOrders({ os, load, selId, setSel, err0, hasMore, loadMore, shop }
     </ScrollView>
   );
 }
+// Seller voice entry for product names. Recognition runs in the selected device language.
+function VoiceProductNameField({ value, onChange, label = 'Product name' }) {
+  const [language, setLanguage] = useState('hi-IN');
+  const [listening, setListening] = useState(false);
+  const [voiceError, setVoiceError] = useState('');
+  const changeRef = useRef(onChange);
+  changeRef.current = onChange;
+  useEffect(() => {
+    if (!listening || !SpeechRecognitionModule || !SpeechRecognitionModule.addListener) return undefined;
+    const resultSub = SpeechRecognitionModule.addListener('result', event => {
+      const results = Array.isArray(event && event.results) ? event.results : [];
+      const transcript = results.map(item => item && item.transcript).filter(Boolean).join(' ').trim();
+      if (transcript) changeRef.current(transcript);
+    });
+    const errorSub = SpeechRecognitionModule.addListener('error', event => {
+      const code = event && event.error;
+      const message = code === 'not-allowed'
+        ? 'Microphone permission allow karo.'
+        : code === 'language-not-supported'
+          ? 'Is phone ke speech service mein ye language available nahi hai. Hindi ya English try karo.'
+          : code === 'network'
+            ? 'Voice recognition ke liye internet connection check karo.'
+            : 'Voice clear nahi mili. Dobara try karo.';
+      setVoiceError(message);
+      setListening(false);
+      activeSpeechStop = null;
+    });
+    const endSub = SpeechRecognitionModule.addListener('end', () => {
+      setListening(false);
+      activeSpeechStop = null;
+    });
+    return () => {
+      try { resultSub && resultSub.remove && resultSub.remove(); } catch (e) {}
+      try { errorSub && errorSub.remove && errorSub.remove(); } catch (e) {}
+      try { endSub && endSub.remove && endSub.remove(); } catch (e) {}
+    };
+  }, [listening]);
+  useEffect(() => () => {
+    if (activeSpeechStop) {
+      try { activeSpeechStop(); } catch (e) {}
+      activeSpeechStop = null;
+    }
+  }, []);
+  const toggleVoice = async () => {
+    if (!SpeechRecognitionModule || !SpeechRecognitionModule.start) {
+      setVoiceError('Voice typing is unavailable. Please update and rebuild NearKart.');
+      return;
+    }
+    if (listening) {
+      try { SpeechRecognitionModule.stop(); } catch (e) {}
+      setListening(false);
+      activeSpeechStop = null;
+      return;
+    }
+    try {
+      if (activeSpeechStop) activeSpeechStop();
+      const permission = await SpeechRecognitionModule.requestPermissionsAsync();
+      if (!permission || !permission.granted) {
+        setVoiceError('Voice typing ke liye microphone permission allow karo.');
+        return;
+      }
+      setVoiceError('');
+      SpeechRecognitionModule.start({
+        lang: language,
+        interimResults: true,
+        continuous: false,
+        maxAlternatives: 1,
+        addsPunctuation: false,
+      });
+      setListening(true);
+      activeSpeechStop = () => {
+        try { SpeechRecognitionModule.stop(); } catch (e) {}
+        setListening(false);
+      };
+    } catch (e) {
+      setListening(false);
+      setVoiceError((e && e.message) || 'Voice typing start nahi ho payi. Dobara try karo.');
+    }
+  };
+  return (
+    <View style={{ marginBottom: 10 }}>
+      <Field label={label} value={value} onChangeText={onChange} autoCapitalize="words" placeholder="Type or speak product name" />
+      <Text style={[s.sub, { marginBottom: 6 }]}>Voice language / बोलने की भाषा</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
+        <Chip t="हिन्दी" on={language === 'hi-IN'} color={TEAL} onPress={() => setLanguage('hi-IN')} />
+        <Chip t="ଓଡ଼ିଆ" on={language === 'or-IN'} color={TEAL} onPress={() => setLanguage('or-IN')} />
+        <Chip t="English" on={language === 'en-IN'} color={TEAL} onPress={() => setLanguage('en-IN')} />
+        <TouchableOpacity onPress={toggleVoice} style={{ backgroundColor: listening ? RED : TEAL, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, marginVertical: 4 }}>
+          <Text style={{ color: '#fff', fontWeight: '900', fontSize: 12 }}>{listening ? '■ Stop listening' : '🎙 Speak'}</Text>
+        </TouchableOpacity>
+      </View>
+      {!!voiceError && <Text style={{ color: RED, fontSize: 11, marginTop: 3 }}>{voiceError}</Text>}
+      {listening && <Text style={{ color: TEAL, fontSize: 11, marginTop: 3 }}>Listening… product name bolo.</Text>}
+    </View>
+  );
+}
+
 // ---------- Seller: product add / edit sheet ----------
 // Product categories are restricted to the categories the seller has saved for this shop.
 // Product photos are uploaded from the gallery and shown to buyers.
@@ -5949,6 +6049,7 @@ offerUntil: p && p.offer_expires_at ? String(p.offer_expires_at).slice(0, 10) : 
   };
   const save = async () => {
     if (busy) return;
+    if (!String(f.img || '').trim()) { setMsg('Product photo select karo. Camera ya Gallery se clear product image upload karna zaroori hai.'); return; }
     const firstVariant = useVariants ? variantRows[0] : null;
     const price = useVariants ? Number(firstVariant && firstVariant.price) : Number(f.price);
     const oq = useVariants ? 0 : parseFloat(f.oq), sq = useVariants ? 0 : (parseFloat(f.sq) || 0);
@@ -6040,7 +6141,7 @@ offer_expires_at: !useVariants && discount > 0 && offerUntil ? offerUntil : null
           <View style={{ flex: 1 }}><Text style={s.h}>{masterProduct.name}</Text><Text style={s.sub}>{masterProduct.category}</Text>{!!masterProduct.brand_name && <Text style={s.sub}>Brand: {masterProduct.brand_name}</Text>}<Text style={s.sub}>Add your shop's price and stock below.</Text></View>
         </View>}
         {(p || (masterProduct && masterProduct.manual) || (!masterProduct && !p)) && <>
-          <Field label="Product name" value={f.name} onChangeText={(v) => setF((x) => ({ ...x, name: v }))} autoCapitalize="words" />
+          <VoiceProductNameField value={f.name} onChange={(v) => setF((x) => ({ ...x, name: v }))} />
           <Field label="Brand Name (optional)" value={f.brand} onChangeText={set('brand')} autoCapitalize="words" maxLength={120} placeholder="e.g. Amul, Tata, Parle" />
           
         </>}
@@ -6052,7 +6153,7 @@ offer_expires_at: !useVariants && discount > 0 && offerUntil ? offerUntil : null
         {productCategoryRows.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>
           {productCategoryRows.map(row => <Chip key={row.id} t={row.name} on={String(productCategoryId) === String(row.id)} color={TEAL} onPress={() => setProductCategoryId(row.id)} />)}
         </View> : <Text style={{ color: ORANGE, fontSize: 12, marginBottom: 10 }}>No Product Category configured under this Shop Category yet. Admin must map it first.</Text>}
-        <Text style={s.label}>Product photo (optional)</Text>
+        <Text style={s.label}>Product photo (required)</Text>
         <PhotoPicker url={f.img} name={f.name || 'P'} size={90} onPick={pickPhoto} busy={pbusy} label={f.img ? "Change product photo" : "Upload product photo"} onRemove={() => setF({ ...f, img: '' })} />
         <Text style={s.label}>Unit (how you sell it)</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>{unitsForCategory(f.cat).map((u) => <Chip key={u} t={u} on={f.unit === u} onPress={() => set('unit')(u)} />)}</View>
@@ -6176,6 +6277,7 @@ function BulkProductForm({ shop, items, onClose, onDone }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [completedIds, setCompletedIds] = useState([]);
+  const [photoBusyId, setPhotoBusyId] = useState('');
   useEffect(() => {
     let live = true;
     (async () => {
@@ -6196,12 +6298,19 @@ function BulkProductForm({ shop, items, onClose, onDone }) {
     return () => { live = false; };
   }, [shop.id]);
   const update = (id, patch) => setRows(old => old.map(x => String(x.id) === String(id) ? { ...x, ...patch } : x));
+  const pickBulkPhoto = async (id) => {
+    setPhotoBusyId(String(id)); setMsg('');
+    try { const photo = await pickProductPhoto(); if (photo) update(id, { image_url: photo }); }
+    catch (e) { setMsg((e && e.message) || 'Product photo upload nahi ho payi.'); }
+    finally { setPhotoBusyId(''); }
+  };
   const updateVariant = (id, index, patch) => setRows(old => old.map(x => String(x.id) === String(id) ? {
     ...x, variants: x.variants.map((v, i) => i === index ? { ...v, ...patch } : v)
   } : x));
   const saveAll = async () => {
     if (busy) return;
     for (const x of rows) {
+      if (!String(x.image_url || '').trim()) { setMsg(x.name + ': product photo select karo. Har product ke saath image zaroori hai.'); return; }
       if (!x.name || !(Number(x.price) > 0 && Number.isFinite(Number(x.price))) && !x.useVariants) { setMsg('Har product ka valid price enter karo.'); return; }
       if (!categories.includes(normalizeCategoryName(x.category)) || !x.shop_category_id || !x.product_category_id || !productCategoryRows.some(pc => String(pc.id) === String(x.product_category_id) && String(pc.shop_category_id) === String(x.shop_category_id))) { setMsg(x.name + ': Shop Category aur uske andar Product Category select karo.'); return; }
       if (!x.useVariants && (!Number.isFinite(Number(x.online_qty)) || Number(x.online_qty) < 0 || !Number.isFinite(Number(x.shop_qty)) || Number(x.shop_qty) < 0)) { setMsg('Stock zero ya usse zyada hona chahiye.'); return; }
@@ -6244,7 +6353,7 @@ function BulkProductForm({ shop, items, onClose, onDone }) {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 24 }}>
         {rows.map((x, index) => <View key={x.id} style={[s.card, { marginTop: 12, opacity: completedIds.includes(String(x.id)) ? 0.55 : 1 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Photo url={x.image_url} name={x.name} size={52} />
+            <PhotoPicker url={x.image_url} name={x.name} size={68} onPick={() => pickBulkPhoto(x.id)} busy={photoBusyId === String(x.id)} label={x.image_url ? "Change photo" : "Select photo"} onRemove={() => update(x.id, { image_url: "" })} />
             <View style={{ flex: 1 }}><Text style={s.shopN}>{index + 1}. {x.name}</Text><Text style={s.sub}>{x.brand_name || 'Product'} · {x.category}</Text>{completedIds.includes(String(x.id)) && <Text style={{ color: GREEN, fontWeight: '800', fontSize: 11 }}>✓ Saved</Text>}</View>
           </View>
           <Text style={[s.label, { marginTop: 12 }]}>Shop Category</Text>
