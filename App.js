@@ -8173,6 +8173,7 @@ function RiderHome({ session, onLogout }) {
 
 function AppContent() {
   const insets = useSafeAreaInsets();
+  const [shopCategories, setShopCategories] = useState([]);
   const [productCategories, setProductCategories] = useState([]);
   const [homeCategories, setHomeCategories] = useState([]);
   const loadHomeCategories = useCallback(async () => {
@@ -8188,11 +8189,24 @@ function AppContent() {
     const timer = setInterval(() => { loadHomeCategories(); }, 30000);
     return () => clearInterval(timer);
   }, [loadHomeCategories]);
+  const loadShopCategories = useCallback(async () => {
+    try {
+      const rows = await api('/rest/v1/shop_categories?select=id,name,icon_name,image_url,is_active,sort_order&is_active=eq.true&order=sort_order.asc,name.asc');
+      const active = Array.isArray(rows) ? rows.filter(x => x && x.name && x.is_active !== false) : [];
+      setShopCategories(active);
+      return active;
+    } catch (e) { console.log('Shop categories load error:', e?.message || e); setShopCategories([]); return []; }
+  }, []);
+  useEffect(() => {
+    loadShopCategories();
+    const timer = setInterval(() => { loadShopCategories(); }, 30000);
+    return () => clearInterval(timer);
+  }, [loadShopCategories]);
   const loadProductCategories = useCallback(async () => {
-    const rows = await api('/rest/v1/product_categories?select=id,name,icon_name,image_url,banner_url,is_active,sort_order&is_active=eq.true&order=sort_order.asc,name.asc');
+    const rows = await api('/rest/v1/product_categories?select=id,name,icon_name,image_url,banner_url,is_active,sort_order,shop_category_id&is_active=eq.true&order=sort_order.asc,name.asc');
     const active = (Array.isArray(rows) ? rows : []).filter((x) => x && x.name && x.is_active !== false);
     setProductCategories((prev) => {
-      const same = prev.length === active.length && prev.every((x, i) => x.id === active[i].id && x.name === active[i].name && x.icon_name === active[i].icon_name && x.image_url === active[i].image_url && x.banner_url === active[i].banner_url && x.sort_order === active[i].sort_order);
+      const same = prev.length === active.length && prev.every((x, i) => x.id === active[i].id && x.name === active[i].name && x.icon_name === active[i].icon_name && x.image_url === active[i].image_url && x.banner_url === active[i].banner_url && x.sort_order === active[i].sort_order && x.shop_category_id === active[i].shop_category_id);
       return same ? prev : active;
     });
     return active;
@@ -8219,15 +8233,16 @@ function AppContent() {
   }, [loadCategoryUnitOptions]);
   // Buyer and seller category lists follow the active categories configured by Admin.
   // Admin image_url is used when an icon image is uploaded; otherwise use the unique white outline icon.
-  CATS = productCategories.map((x) => ({
+  CATS = shopCategories.map((x) => ({
     k: normalizeCategoryName(x.name),
     ic: (x.icon_name && x.icon_name !== 'apps-outline') ? x.icon_name : categoryIconName(x.name),
     bg: '#0a203e',
     image_url: x.image_url || null,
-    banner_url: x.banner_url || null,
+    banner_url: null,
+    id: x.id,
   }));
   SHOP_CATS = CATS.map((x) => x.k);
-  PROD_CATS = SHOP_CATS;
+  PROD_CATS = productCategories.map((x) => normalizeCategoryName(x.name));
   const [lang, setLangState] = useState('en');
   const [showLang, setShowLang] = useState(false); // opened ONLY from Profile -> Language
   const [session, setSession] = useState(null);
@@ -8395,7 +8410,7 @@ function AppContent() {
     setLoading(false);
   }, []);
 
-  const categorySignature = productCategories.map((x) => String(x.id) + ':' + x.name + ':' + String(x.sort_order || 0)).join('|');
+  const categorySignature = shopCategories.map((x) => 'S:' + String(x.id) + ':' + x.name + ':' + String(x.sort_order || 0)).join('|') + '|' + productCategories.map((x) => 'P:' + String(x.id) + ':' + x.name + ':' + String(x.sort_order || 0) + ':' + String(x.shop_category_id || '')).join('|');
   useEffect(() => {
     if (lastCategorySignature.current === null) { lastCategorySignature.current = categorySignature; return; }
     if (lastCategorySignature.current !== categorySignature) {
