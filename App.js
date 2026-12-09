@@ -183,7 +183,36 @@ let CATS = [];
 let SHOP_CATS = [];
 let PROD_CATS = [];
 
-const UNITS = ['kg', 'litre', 'piece', 'pack'];
+// Category-specific seller units. Keep common units as a safe fallback for newly added Admin categories.
+const DEFAULT_UNITS = ['piece', 'pack', 'box', 'set'];
+const CATEGORY_UNITS = {
+  'Grocery': ['kg', 'gram', 'litre', 'ml', 'piece', 'pack', 'dozen'],
+  'Fruits & Vegetables': ['kg', 'gram', 'piece', 'bunch', 'dozen', 'crate'],
+  'Dairy & Milk': ['litre', 'ml', 'kg', 'gram', 'piece', 'pack'],
+  'Bakery': ['piece', 'kg', 'gram', 'pack', 'box', 'dozen'],
+  'Tea & Coffee': ['gram', 'kg', 'ml', 'litre', 'pack', 'box'],
+  'Sweets & Snacks': ['piece', 'kg', 'gram', 'pack', 'box', 'dozen'],
+  'Meat & Fish': ['kg', 'gram', 'piece', 'pack'],
+  'Restaurant & Food': ['plate', 'piece', 'pack', 'box', ' litre'],
+  'Clothing': ['piece', 'pair', 'set', 'meter', 'size'],
+  'Footwear': ['pair', 'piece', 'size', 'set'],
+  'Mobile & Accessories': ['piece', 'set', 'box'],
+  'Electronics & Appliances': ['piece', 'set', 'box'],
+  'Medical & Pharmacy': ['piece', 'strip', 'bottle', 'pack', 'ml', 'gram'],
+  'Cosmetics & Beauty': ['piece', 'ml', 'gram', 'bottle', 'pack', 'set'],
+  'Stationery & Book': ['piece', 'pack', 'box', 'set', 'dozen'],
+  'Hardware': ['piece', 'box', 'packet', 'meter', 'feet', 'kg'],
+  'Electrical': ['piece', 'meter', 'coil', 'box', 'set'],
+  'Furniture & Home': ['piece', 'set', 'pair', 'box'],
+  'Jewellery': ['piece', 'pair', 'set', 'gram'],
+  'Gift & Toys': ['piece', 'set', 'pack', 'box'],
+  'Home & Kitchen': ['piece', 'set', 'pack', 'box', 'litre', 'ml'],
+  'Sports & Fitness': ['piece', 'pair', 'set', 'pack'],
+  'Agriculture & Seeds': ['kg', 'gram', 'quintal', 'bag', 'pack', 'litre'],
+  'Flowers & Puja': ['piece', 'bunch', 'pack', 'box', 'kg'],
+  'General/Multi-category': ['piece', 'kg', 'gram', 'litre', 'ml', 'pack', 'box', 'set'],
+};
+const unitsForCategory = (category) => CATEGORY_UNITS[normalizeCategoryName(category)] || DEFAULT_UNITS;
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 // a shop can sell many categories: they are stored as a comma-separated list
@@ -5938,7 +5967,7 @@ offer_expires_at: !useVariants && discount > 0 && offerUntil ? offerUntil : null
         <Text style={s.label}>Product photo (optional)</Text>
         <PhotoPicker url={f.img} name={f.name || 'P'} size={90} onPick={pickPhoto} busy={pbusy} label={f.img ? "Change product photo" : "Upload product photo"} onRemove={() => setF({ ...f, img: '' })} />
         <Text style={s.label}>Unit (how you sell it)</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>{UNITS.map((u) => <Chip key={u} t={u} on={f.unit === u} onPress={() => set('unit')(u)} />)}</View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>{unitsForCategory(f.cat).map((u) => <Chip key={u} t={u} on={f.unit === u} onPress={() => set('unit')(u)} />)}</View>
         <View style={{ backgroundColor: '#102b4d', borderRadius: 14, borderWidth: 1, borderColor: LINE, padding: 12, marginBottom: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}><RNText style={{ color: INK, fontWeight: '900' }}>Sell with product variants</RNText><Text style={s.sub}>Different size, colour, storage, pack or unit = separate price and stock.</Text></View>
@@ -6051,7 +6080,7 @@ function BulkProductForm({ shop, items, onClose, onDone }) {
   const categories = Array.from(new Set(shopCats(shop).map(normalizeCategoryName).filter(c => SHOP_CATS.includes(c))));
   const [rows, setRows] = useState(() => (items || []).map(item => ({
     ...item, category: categories.includes(normalizeCategoryName(item.category)) ? normalizeCategoryName(item.category) : (categories[0] || ''),
-    unit: 'kg', price: '', online_qty: '0', shop_qty: '0', useVariants: false,
+    unit: (unitsForCategory(categories.includes(normalizeCategoryName(item.category)) ? normalizeCategoryName(item.category) : (categories[0] || ''))[0] || 'piece'), price: '', online_qty: '0', shop_qty: '0', useVariants: false,
     variants: [{ variant_label: '', price: '', online_qty: '0', shop_qty: '0', unit: 'kg' }],
   })));
   const [busy, setBusy] = useState(false);
@@ -6112,7 +6141,7 @@ function BulkProductForm({ shop, items, onClose, onDone }) {
           <Text style={[s.label, { marginTop: 12 }]}>Shop category</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{categories.map(cat => <Chip key={cat} t={cat} on={x.category === cat} color={PURPLE} onPress={() => update(x.id, { category: cat })} />)}</View>
           <Text style={s.label}>Unit</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{UNITS.map(unit => <Chip key={unit} t={unit} on={x.unit === unit} onPress={() => update(x.id, { unit })} />)}</View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{unitsForCategory(x.category).map(unit => <Chip key={unit} t={unit} on={x.unit === unit} onPress={() => update(x.id, { unit })} />)}</View>
           <View style={[s.rowB, { marginTop: 8 }]}><Text style={{ color: INK, fontWeight: '800' }}>Has variants?</Text><Switch value={x.useVariants} onValueChange={value => update(x.id, { useVariants: value })} trackColor={{ false: '#52647c', true: TEAL }} /></View>
           {!x.useVariants ? <>
             <Field label="Price (₹)" value={x.price} onChangeText={v => update(x.id, { price: v })} keyboardType="decimal-pad" />
