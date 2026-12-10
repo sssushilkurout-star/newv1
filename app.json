@@ -40,7 +40,8 @@
       "adaptiveIcon": {
         "foregroundImage": "./nearkart-icon.png",
         "backgroundColor": "#073DBB"
-      }
+      },
+      "edgeToEdgeEnabled": true
     },
     "androidNavigationBar": {
       "backgroundColor": "#07172f",
