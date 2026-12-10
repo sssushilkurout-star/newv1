@@ -157,7 +157,7 @@ const SPAGE = 20;       // seller orders page size
 const SUPPORT_EMAIL = 'ssupportnearkert@gmail.com';
 const SUPPORT_PHONE = '8144937920';
 
-const BLUE = '#20c5df', DARK = '#08295b', INK = '#f3f7ff', MUTE = '#a9bdd8';
+const BLUE = '#20c5df', DARK = '#08295b', INK = '#f3f7ff', MUTE = '#b9cbe0';
 const BG = '#07172f', SURFACE = '#122b4d', LINE = '#294768', GREEN = '#00c99a', RED = '#ff647c', LIME = '#8be0c0', ORANGE = '#ff9b52';
 const PURPLE = '#9277ff', TEAL = '#19c9c3', PINK = '#f178b8', AMBER = '#f0ad4e', GOLD = '#ffd166';
 
@@ -1831,15 +1831,15 @@ function Chip({ t, on, onPress, color, disabled }) {
   );
 }
 function Tag({ t, kind, sm }) {
-  const c = { g: ['#dcf5e1', '#0a6b3f'], y: ['#fff0c4', '#8a5a00'], r: ['#fbe0db', '#9a2314'],
-    b: ['#e3ecff', BLUE], p: ['#ece4fb', PURPLE] }[kind || 'g'];
-  return <Text style={[s.tag, sm && s.tagS, { backgroundColor: c[0], color: c[1] }]}>{t}</Text>;
+  const c = { g: ['rgba(0,201,154,0.16)', '#55e3bf'], y: ['rgba(255,209,102,0.16)', GOLD], r: ['rgba(255,100,124,0.16)', '#ff9aa9'], b: ['rgba(32,197,223,0.16)', '#72e4f3'], p: ['rgba(146,119,255,0.16)', '#b7a8ff'] }[kind || 'g'];
+  return <Text style={[s.tag, sm && s.tagS, { backgroundColor: c[0], color: c[1], borderWidth: 1, borderColor: c[1] }]}>{t}</Text>;
 }
 function Msg({ t, ok }) {
   if (!t) return null;
+  const tone = ok ? GREEN : RED;
   return (
-    <View style={[s.msg, { backgroundColor: ok ? '#e1f5e6' : '#fbe0db' }]}>
-      <Text style={{ color: ok ? '#1c6b34' : '#a52a1a' }}>{t}</Text>
+    <View style={[s.msg, { backgroundColor: ok ? 'rgba(0,201,154,0.14)' : 'rgba(255,100,124,0.14)', borderWidth: 1, borderColor: tone }]}>
+      <Text style={{ color: ok ? '#7ff0cf' : '#ff9aa9' }}>{t}</Text>
     </View>
   );
 }
@@ -1862,7 +1862,7 @@ function QrImage({ url, size = 200 }) {
   useEffect(() => { setBad(false); }, [url]);
   if (!url || bad) {
     return (
-      <View style={{ width: size, height: size, borderRadius: 14, backgroundColor: '#eef3ff',
+      <View style={{ width: size, height: size, borderRadius: 14, backgroundColor: SURFACE, borderWidth: 1, borderColor: LINE,
         alignItems: 'center', justifyContent: 'center' }}>
         <RNText style={s.sub}>QR not available</RNText>
       </View>
@@ -1887,7 +1887,7 @@ function Stars({ v, onChange, size = 22 }) {
 }
 function Head({ title, sub, onBack, right, color }) {
   return (
-    <View style={[s.head, { backgroundColor: color || DARK }]}>
+    <View style={s.head}>
       <View style={s.rowB}>
         {onBack ? (
           <TouchableOpacity onPress={onBack}>
@@ -1897,7 +1897,8 @@ function Head({ title, sub, onBack, right, color }) {
         {right}
       </View>
       <Text style={s.headT}>{title}</Text>
-      {!!sub && <Text style={{ color: '#e6eeff', marginTop: 2 }}>{sub}</Text>}
+      <View style={{ width: 34, height: 3, borderRadius: 2, backgroundColor: color || BLUE, marginTop: 7 }} />
+      {!!sub && <Text style={{ color: '#e6eeff', marginTop: 4 }}>{sub}</Text>}
     </View>
   );
 }
@@ -1909,10 +1910,11 @@ function Logo({ size = 24 }) {
   );
 }
 function MenuRow({ ic, bg, title, sub, onPress, danger, last }) {
+  const iconName = MENU_ICON_NAMES[ic] || ic || 'grid-outline';
   return (
-    <TouchableOpacity onPress={onPress} style={[s.mrow, !last && s.mrowLine]}>
-      <View style={[s.mic, { backgroundColor: bg || '#e8f0ff' }]}>
-        <RNText style={{ fontSize: 20 }}>{ic}</RNText>
+    <TouchableOpacity onPress={onPress} activeOpacity={0.78} style={[s.mrow, !last && s.mrowLine, { minHeight: 52 }]}>
+      <View style={[s.mic, { backgroundColor: 'rgba(32,197,223,0.12)' }]}>
+        <Ionicons name={iconName} size={21} color={danger ? RED : BLUE} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[s.shopN, danger && { color: RED }]}>{title}</Text>
@@ -1959,10 +1961,11 @@ function ProfTile({ ic, bg, title, sub, onPress, danger, badge }) {
   );
 }
 // big colourful stat tile
-function StatTile({ ic, v, label, bg, fg }) {
+const STAT_ICON_NAMES = { '📦': 'cube-outline', '✅': 'checkmark-circle-outline', '⚠️': 'warning-outline', '⛔': 'close-circle-outline', '🛍️': 'bag-handle-outline', '📋': 'clipboard-outline', '₹': 'cash-outline', '⭐': 'star-outline' };
+function StatTile({ ic, v, label }) {
   return (
     <View style={{ width: '48.5%', backgroundColor: '#163452', borderWidth: 1, borderColor: LINE, borderRadius: 18, padding: 14, marginBottom: 10 }}>
-      <RNText style={{ fontSize: 24 }}>{ic}</RNText>
+      <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: 'rgba(32,197,223,0.12)', alignItems: 'center', justifyContent: 'center' }}><Ionicons name={STAT_ICON_NAMES[ic] || 'analytics-outline'} size={23} color={BLUE} /></View>
       <RNText style={{ fontSize: 22, fontWeight: '800', color: '#f3f7ff', marginTop: 6 }}>{v}</RNText>
       <Text style={{ fontSize: 12, color: '#b7cbe2', fontWeight: '600' }}>{label}</Text>
     </View>
@@ -3787,7 +3790,8 @@ function khataUsable(a) {
 const DELIVERY_FEES_CACHE = new Map();
 const DELIVERY_FEES_CACHE_TTL = 2 * 60 * 1000;
 
-function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setProfile, syncProfile, shopGroups = [], onSelectShop, loc, onLocFresh }) {
+function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setProfile, syncProfile, shopGroups = [], onSelectShop, loc, onLocFresh, onOpenLocation }) {
+  const [showFeeInfo, setShowFeeInfo] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [dtype, setDtype] = useState('delivery'); // 'delivery' | 'pickup'
@@ -3903,7 +3907,7 @@ function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setPro
   const gpsDistanceKm = dtype === 'delivery' ? shopDistanceKm(cart.shop, loc) : 0;
   let feeState = 'ok', deliveryFee = 0, feeNote = '', feeBad = '';
   if (dtype === 'pickup') feeState = 'pickup';
-  else if (!Number.isFinite(gpsDistanceKm) || gpsDistanceKm < 0) { feeState = 'error'; feeBad = 'Buyer aur shop dono ki GPS location zaroori hai. Current location select karein.'; }
+  else if (!Number.isFinite(gpsDistanceKm) || gpsDistanceKm < 0) { feeState = 'error'; feeBad = 'Please enable your location to continue.'; }
   else if (!cart.shop || cart.shop.delivery_enabled === false) { feeState = 'error'; feeBad = 'This shop is not accepting home delivery. Choose Pickup.'; }
   else if (feesLoading || feesFor !== shopId) { feeState = 'loading'; feeBad = 'Seller delivery charges load ho rahe hain.'; }
   else if (feesError) { feeState = 'error'; feeBad = 'Seller delivery charges load nahi ho paaye. Retry karein.'; }
@@ -3936,7 +3940,7 @@ function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setPro
       setMsg(dtype === 'delivery' ? 'Enter name, 10-digit phone, full address and 6-digit PIN Code' : 'Enter your name and 10-digit phone'); return;
     }
     if (dtype === 'delivery' && (!cart.shop || cart.shop.delivery_enabled === false || !hasValidGps(loc))) {
-      setMsg('Shop aur buyer dono ki GPS location zaroori hai. Current location select karein ya Pickup choose karein.');
+      setMsg('Please enable your location to continue, or choose Pickup.');
       return;
     }
     if (pay === 'upi') {
@@ -4066,7 +4070,7 @@ function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setPro
     setBusy(false);
   };
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: BG }}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: BG }} contentContainerStyle={{ paddingBottom: 142 }}>
       <Head title="Cart" sub={cart.shop.name} color={GREEN} />
       {shopGroups.length > 1 && <View style={{ marginHorizontal: 14, marginTop: 12, padding: 12, borderRadius: 15, backgroundColor: '#102b4d', borderWidth: 1, borderColor: '#29496d' }}>
         <RNText style={{ color: '#c5d8ee', fontSize: 12, fontWeight: '800', marginBottom: 8 }}>SAVED SHOP CARTS · ORDER ONE SHOP AT A TIME</RNText>
@@ -4139,7 +4143,7 @@ function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setPro
           <Text style={s.h}>Total payable</Text>
           <Text style={s.h}>{money(orderTotal)}</Text>
         </View>
-        {dtype === 'delivery' && !!deliverySlot && <Text style={[s.sub,{marginTop:6}]}>Seller ka configured area/time charge + 5 km ke baad har extra km par ₹10. Distance GPS coordinates se calculate hota hai.</Text>}
+        {dtype === 'delivery' && !!deliverySlot && <View style={{ marginTop: 8 }}><TouchableOpacity onPress={() => setShowFeeInfo((v) => !v)} activeOpacity={0.75} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6 }}><Ionicons name="information-circle-outline" size={17} color={BLUE} /><Text style={{ color: BLUE, fontWeight: '700', marginLeft: 6 }}>Charges kaise lagte hain</Text><Ionicons name={showFeeInfo ? 'chevron-up' : 'chevron-down'} size={16} color={BLUE} style={{ marginLeft: 4 }} /></TouchableOpacity>{showFeeInfo && <Text style={s.sub}>Seller ke configured area/time charges apply honge. 5 km ke baad har extra km par ₹10. Distance GPS coordinates se calculate hota hai.</Text>}</View>}
         {feeUnknown && <Text style={[s.sub, { marginTop: 6 }]}>Any delivery charge of this shop is added when the order is placed. The final amount is confirmed on the order.</Text>}
         {feeState === 'loading' && <SkeletonRows count={1} compact />}
         {feeState === 'address' && <Text style={[s.sub, { marginTop: 6 }]}>This shop charges delivery by area. Enter your full address below to see the delivery charge.</Text>}
@@ -4151,6 +4155,7 @@ function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setPro
         {feeState === 'error' && (
           <View style={{ marginTop: 8 }}>
             <Msg t={feeBad || 'Delivery charge could not be verified.'} />
+            {!hasValidGps(loc) && dtype === 'delivery' && <Btn kind="o" t="Use current location" onPress={onOpenLocation} style={{ marginTop: 8, minHeight: 48 }} />}
             {!!feesError && <Btn small kind="o" t="Retry" onPress={() => setFeesTick((n) => n + 1)} />}
           </View>
         )}
@@ -4197,15 +4202,13 @@ function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setPro
             utr={utr} setUtr={setUtr} />
         )}
       </View>
-      <View style={{ padding: 14 }}>
-        <Msg t={msg} />
-        <Btn kind="g" t={busy ? 'Please wait...' : feeState === 'loading' ? 'Checking delivery charge...' : !canPlace ? 'Delivery not available' : pay === 'khata' && kLoading ? 'Checking Khata credit...' : pay === 'khata' && !kOk ? 'Khata credit not enough' : 'Place order • ' + money(orderTotal)} onPress={place} disabled={busy || !canPlace || (pay === 'khata' && (kLoading || !kOk))}
-          style={{ minHeight: 54 }} />
-        {!session && <Text
-          style={[s.sub, { textAlign: 'center', marginTop: 8 }]}>Login or sign up to continue</Text>}
-      </View>
-      <View style={{ height: 30 }} />
+      <View style={{ height: 24 }} />
     </ScrollView>
+    <View style={{ position: 'absolute', left: 14, right: 14, bottom: 10, backgroundColor: '#0b203b', borderWidth: 1, borderColor: LINE, borderRadius: 18, padding: 10, elevation: 12 }}>
+      <Msg t={msg} />
+      <Btn kind="g" t={busy ? 'Please wait...' : feeState === 'loading' ? 'Checking delivery charge...' : !canPlace ? 'Delivery not available' : pay === 'khata' && kLoading ? 'Checking Khata credit...' : pay === 'khata' && !kOk ? 'Khata credit not enough' : 'Place order • ' + money(orderTotal)} onPress={place} disabled={busy || !canPlace || (pay === 'khata' && (kLoading || !kOk))} style={{ minHeight: 54 }} />
+      {!session && <Text style={[s.sub, { textAlign: 'center', marginTop: 6 }]}>Login or sign up to continue</Text>}
+    </View>
   );
 }
 
@@ -9010,7 +9013,7 @@ function AppContent() {
 
   // ---------- delivery partner ----------
   if (session && role === 'rider') {
-    return <SafeAreaView style={{ flex: 1, backgroundColor: SURFACE }}><StatusBar barStyle="light-content" backgroundColor="transparent" translucent /><RiderHome session={session} onLogout={logout} /></SafeAreaView>;
+    return <SafeAreaView style={{ flex: 1, backgroundColor: BG }}><StatusBar barStyle="light-content" backgroundColor={BG} translucent={false} /><View style={{ flex: 1, paddingTop: insets.top, backgroundColor: BG }}><RiderHome session={session} onLogout={logout} /></View></SafeAreaView>;
   }
 
   // ---------- seller (Partner Hub) ----------
@@ -9025,9 +9028,9 @@ function AppContent() {
         onLogout={logout} loadErr={shopErr} />;
     }
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: SURFACE }}>
-        <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
-        <View style={{ flex: 1, backgroundColor: BG }}>{sbody}</View>
+      <SafeAreaView style={{ flex: 1, backgroundColor: BG }}>
+        <StatusBar barStyle="light-content" backgroundColor={BG} translucent={false} />
+        <View style={{ flex: 1, backgroundColor: BG, paddingTop: insets.top }}>{sbody}</View>
       </SafeAreaView>
     );
   }
@@ -9096,7 +9099,7 @@ function AppContent() {
       });
       body = <CartScreen cart={active || null} setCart={setActiveCart} session={session} needLogin={needLogin} onDone={onOrderDone}
         profile={profile} setProfile={setProfile} syncProfile={syncProfile}
-        shopGroups={ids.map((id) => groups[id])} onSelectShop={(id) => setCart((prev) => ({ ...prev, activeShopId: id }))} loc={loc} onLocFresh={saveLoc} />;
+        shopGroups={ids.map((id) => groups[id])} onSelectShop={(id) => setCart((prev) => ({ ...prev, activeShopId: id }))} loc={loc} onLocFresh={saveLoc} onOpenLocation={() => setLocOpen(true)} />;
     }
   } else if (tab === 'orders') {
     body = <BuyerOrders session={session} needLogin={needLogin} onReorder={reorder} />;
@@ -9144,7 +9147,7 @@ export default App;
 const s = StyleSheet.create({
   btn: { backgroundColor: BLUE, borderRadius: 15, paddingVertical: 13, paddingHorizontal: 17,
     alignItems: 'center', justifyContent: 'center', minHeight: 48, shadowColor: BLUE, shadowOpacity: 0.28, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
-  btnS: { paddingVertical: 8, paddingHorizontal: 12, minHeight: 36, borderRadius: 12 },
+  btnS: { paddingVertical: 9, paddingHorizontal: 13, minHeight: 42, borderRadius: 12 },
   btnO: { backgroundColor: SURFACE, borderWidth: 1.5, borderColor: BLUE },
   btnR: { backgroundColor: SURFACE, borderWidth: 1.5, borderColor: RED },
   btnT: { color: '#fff', fontWeight: '800', fontSize: 15 },
@@ -9158,7 +9161,7 @@ const s = StyleSheet.create({
     overflow: 'hidden', alignSelf: 'flex-start' },
   tagS: { fontSize: 10, paddingHorizontal: 6, paddingVertical: 2 },
   msg: { padding: 12, borderRadius: 12, marginVertical: 6 },
-  head: { backgroundColor: DARK, paddingTop: (Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : 12) + 10,
+  head: { backgroundColor: DARK, paddingTop: 14,
     paddingHorizontal: 17, paddingBottom: 19, borderBottomLeftRadius: 22, borderBottomRightRadius: 22 },
   headT: { color: '#fff', fontSize: 24, fontWeight: '800', marginTop: 8 },
   rowB: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
@@ -9242,5 +9245,5 @@ const s = StyleSheet.create({
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 56, borderRadius: 30, paddingVertical: 5 },
   tabOn: { backgroundColor: '#174c70', borderWidth: 1, borderColor: '#20c5df' },
   tabIconWrap: { width: 34, height: 28, alignItems: 'center', justifyContent: 'center' },
-  tabT: { fontSize: 10, color: MUTE, marginTop: 2 },
+  tabT: { fontSize: 11, color: MUTE, marginTop: 2 },
 });
