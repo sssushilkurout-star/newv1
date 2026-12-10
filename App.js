@@ -4382,7 +4382,7 @@ function BuyerDeliveryPartnerInfo({ order }) {
         </View>
       </View>
       {!!info.delivery_otp && info.delivery_verified !== true && (
-        <View style={{ marginTop: 14, padding: 14, borderRadius: 12, backgroundColor: '#eef4ff', alignItems: 'center' }}>
+        <View style={{ marginTop: 14, padding: 14, borderRadius: 12, backgroundColor: 'rgba(32,197,223,0.12)', borderWidth: 1, borderColor: LINE, alignItems: 'center' }}>
           <Text style={s.sub}>Share this OTP only after receiving your parcel</Text>
           <Text selectable style={{ color: BLUE, fontSize: 28, fontWeight: '900', letterSpacing: 5, marginTop: 4 }}>{info.delivery_otp}</Text>
           <Text style={s.sub}>Valid until {info.otp_expires_at ? new Date(info.otp_expires_at).toLocaleString() : 'expiry'}</Text>
@@ -5621,7 +5621,7 @@ function SellerDeliveryPartners({ shop, onBack }) {
           <Field label="Email Address" value={inviteEmail} onChangeText={setInviteEmail} keyboardType="email-address" />
           <Text style={[s.sub, { marginTop: 4 }]}>Shop: {shop.name}</Text>
           <Btn kind="g" t={busy === 'invite' ? 'Creating...' : 'Confirm & Generate 4-digit Code'} disabled={!!busy} onPress={createInvite} style={{ marginTop: 10 }} />
-          {!!inviteCodeInfo?.code && <View style={{ marginTop: 12, padding: 14, borderRadius: 12, backgroundColor: '#eef4ff', alignItems: 'center' }}>
+          {!!inviteCodeInfo?.code && <View style={{ marginTop: 12, padding: 14, borderRadius: 12, backgroundColor: 'rgba(32,197,223,0.12)', borderWidth: 1, borderColor: LINE, alignItems: 'center' }}>
             <Text style={s.sub}>Share this code with {inviteCodeInfo.partner_name || inviteCodeInfo.email || 'your partner'}</Text>
             <Text selectable style={{ color: BLUE, fontSize: 30, fontWeight: '900', letterSpacing: 7 }}>{inviteCodeInfo.code}</Text>
             <Text style={s.sub}>Valid for 5 minutes · {inviteCodeInfo.email || ''}</Text>
