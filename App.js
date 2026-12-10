@@ -7056,21 +7056,31 @@ function SellerHours({ shop, setShop, onBack }) {
       <SubHead title="Business Hours" sub="Set open hours and holidays" color={AMBER} onBack={onBack} />
       <Msg t={msg} ok={msg.startsWith('✅')} />
       <View style={[s.card, { backgroundColor: SURFACE, borderColor: LINE, borderWidth: 1 }]}>
-        <View style={s.rowB}>
-          <View>
-            <Text style={s.h}>{shop.is_open ? '● Open' : '● Closed'}</Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+          <View style={{ flex: 1, minWidth: 150 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+              <Ionicons name={shop.is_open ? 'checkmark-circle' : 'close-circle'} size={19} color={shop.is_open ? GREEN : RED} />
+              <Text style={s.h}>{shop.is_open ? 'Open' : 'Closed'}</Text>
+            </View>
             <Text style={s.sub}>Customers can order only when the shop is open</Text>
           </View>
-          <Btn small kind={shop.is_open ? 'r' : 'g'} t={shop.is_open ? 'Close shop' : 'Open shop'} onPress={flip} />
+          <Btn small kind={shop.is_open ? 'r' : 'g'} t={shop.is_open ? 'Close shop' : 'Open shop'} onPress={flip}
+            style={{ minWidth: 116, paddingHorizontal: 12, alignSelf: 'flex-start' }} />
         </View>
       </View>
       <View style={s.card}>
-        <Text style={s.h}>🕒 Daily timing</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+          <Ionicons name="time-outline" size={20} color={BLUE} />
+          <Text style={[s.h, { marginBottom: 0 }]}>Daily timing</Text>
+        </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}><Field label="Opens at" value={h.open} onChangeText={(v) => setH({ ...h, open: v })} /></View>
           <View style={{ flex: 1 }}><Field label="Closes at" value={h.close} onChangeText={(v) => setH({ ...h, close: v })} /></View>
         </View>
-        <Text style={s.label}>Weekly holiday (tap the days your shop is closed)</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+          <Ionicons name="calendar-outline" size={19} color={BLUE} />
+          <Text style={[s.label, { marginBottom: 0 }]}>Weekly holiday (tap the days your shop is closed)</Text>
+        </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           {DAYS.map((d) => <Chip key={d} t={d} on={h.off.includes(d)} color={RED} onPress={() => toggleDay(d)} />)}
         </View>
