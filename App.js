@@ -2578,12 +2578,20 @@ function ProductTile({ p, onProduct, popular, saved, onToggleWishlist, cardWidth
             </TouchableOpacity>}
           </View>
           <RNText style={[s.shopN, { marginTop: 10, fontSize: 14, minHeight: 36 }]} numberOfLines={2}>{p.name}</RNText>
-          {!!String(p.brand_name || '').trim() && <RNText style={[s.sub, { marginTop: 3, color: '#a9b8cc', fontWeight: '600' }]} numberOfLines={1}>{p.brand_name}</RNText>}
-          {!!String(p.shops && p.shops.name || '').trim() && <RNText style={[s.sub, { marginTop: 2 }]} numberOfLines={1}>{p.shops.name}</RNText>}
-          {rating > 0 && <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 7 }}>
-            <RNText style={{ color: '#f6c453', fontSize: 13 }}>★</RNText>
-            <RNText style={[s.sub, { marginLeft: 4 }]}>{rating.toFixed(1)}</RNText>
-          </View>}
+          <View style={{ height: 19, justifyContent: 'center', marginTop: 3 }}>
+            {!!String(p.brand_name || p.manufacturer_name || p.company_name || '').trim() &&
+              <RNText style={[s.sub, { color: '#a9b8cc', fontWeight: '600' }]} numberOfLines={1}>{String(p.brand_name || p.manufacturer_name || p.company_name).trim()}</RNText>}
+          </View>
+          <View style={{ height: 17, justifyContent: 'center', marginTop: 1 }}>
+            {!!String(p.shops && p.shops.name || '').trim() &&
+              <RNText style={s.sub} numberOfLines={1}>{p.shops.name}</RNText>}
+          </View>
+          <View style={{ height: 22, flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
+            {rating > 0 && <>
+              <RNText style={{ color: '#f6c453', fontSize: 13 }}>★</RNText>
+              <RNText style={[s.sub, { marginLeft: 4 }]}>{rating.toFixed(1)}</RNText>
+            </>}
+          </View>
           <View style={{ marginTop: 9 }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'nowrap' }}>
               <RNText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}
@@ -5448,6 +5456,8 @@ async function publishShopAdvertisement(shop, setShop, offer, endDate, photo) {
 }
 
 function SellerDash({ shop, setShop, os, products, goTab, openOrder, reloadP, ordersErr, onBell, uiDesign = null }) {
+  const { width: screenWidth } = useWindowDimensions();
+  const compactHeader = screenWidth < 380;
   const uiPage = uiDesign?.config?.page || {};
   const uiRadius = Math.max(8, Math.min(28, Number(uiPage.border_radius) || 16));
   const [offer, setOffer] = useState(shop.offer || '');
@@ -5512,20 +5522,21 @@ function SellerDash({ shop, setShop, os, products, goTab, openOrder, reloadP, or
     <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: uiPage.background || BG }}>
       <View style={[s.head, { paddingBottom: 26, backgroundColor: uiPage.primary_color || uiPage.surface_color || undefined }]}>
         <View style={s.rowB}>
-          <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', flex: 1 }}>
-            <Photo url={shop.photo_url} name={shop.name} size={60} round />
-            <View style={{ flex: 1 }}>
+          <View style={{ flexDirection: 'row', gap: compactHeader ? 8 : 12, alignItems: 'center', flex: 1, minWidth: 0 }}>
+            <Photo url={shop.photo_url} name={shop.name} size={compactHeader ? 48 : 56} round />
+            <View style={{ flex: 1, minWidth: 0 }}>
               <RNText
-                style={{ color: '#fff', fontSize: 20, fontWeight: '800' }} numberOfLines={1}>{shop.name} ✔</RNText>
-              <RNText style={{ color: '#cfdcf7' }} numberOfLines={1}>{catLabel(shop)} · {shop.area}</RNText>
+                style={{ color: '#fff', fontSize: compactHeader ? 16 : 19, fontWeight: '800' }} numberOfLines={1} adjustsFontSizeToFit>{shop.name} ✔</RNText>
+              <RNText style={{ color: '#cfdcf7', fontSize: compactHeader ? 11 : 13 }} numberOfLines={1}>{catLabel(shop)} · {shop.area}</RNText>
             </View>
           </View>
-          <TouchableOpacity onPress={onBell} style={{ marginRight: 10 }}>
-            <RNText style={{ fontSize: 24 }}>🔔</RNText>
-            {newOrdersCount > 0 && <View style={s.badge}><RNText style={s.badgeT}>{newOrdersCount}</RNText></View>}
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => patch({ is_open: !shop.is_open })}
-            style={[s.pill, { backgroundColor: shop.is_open ? '#dcf5e1' : '#fbe0db' }]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: compactHeader ? 5 : 9, flexShrink: 0 }}>
+            <TouchableOpacity onPress={onBell} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+              <RNText style={{ fontSize: compactHeader ? 21 : 24 }}>🔔</RNText>
+              {newOrdersCount > 0 && <View style={s.badge}><RNText style={s.badgeT}>{newOrdersCount}</RNText></View>}
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => patch({ is_open: !shop.is_open })}
+            style={[s.pill, { minHeight: 36, paddingHorizontal: compactHeader ? 8 : 12, backgroundColor: shop.is_open ? '#dcf5e1' : '#fbe0db' }]}>
             <Text
               style={{ fontWeight: '800', color: shop.is_open ? '#0a6b3f' : '#9a2314' }}>{shop.is_open ? '● Open' : '● Closed'}</Text>
           </TouchableOpacity>
