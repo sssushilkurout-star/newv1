@@ -1907,6 +1907,7 @@ function Stars({ v, onChange, size = 22 }) {
 }
 // One shared safe-area scaffold for every full-screen route. The top spacer keeps
 // status-bar content clear while preserving the selected header colour behind it.
+// Keep Expo Android edge-to-edge enabled in app.json; these insets handle system bars.
 // Bottom inset is enabled on screens without an in-app tab bar; tab bars consume it themselves.
 function AppScaffold({ children, backgroundColor = BG, topBackgroundColor, bottomInset = true }) {
   const insets = useSafeAreaInsets();
