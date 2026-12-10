@@ -2127,22 +2127,23 @@ function PrivacyPolicyPage({ onBack, color }) {
 function SupportPage({ onBack, color }) {
   return (
     <ScrollView style={{ backgroundColor: BG }}>
-      <View style={[s.head, { backgroundColor: color || TEAL, paddingBottom: 60 }]}>
+      <View style={[s.head, { paddingBottom: 60 }]}>
+        <View style={{ width: 34, height: 3, borderRadius: 2, backgroundColor: color || BLUE, marginTop: 8 }} />
         <TouchableOpacity onPress={onBack}><Text style={{ color: '#e6eeff', fontSize: 16 }}>← Back</Text></TouchableOpacity>
         <Text style={s.headT}>Customer Support</Text>
         <Text style={{ color: '#e6eeff', marginTop: 2 }}>We are happy to help you</Text>
       </View>
       <View style={[s.card, { marginTop: -40, alignItems: 'center', padding: 22 }]}>
-        <View style={[s.mic, { width: 70, height: 70, borderRadius: 35, backgroundColor: '#dcf5e9' }]}>
+        <View style={[s.mic, { width: 70, height: 70, borderRadius: 35, backgroundColor: 'rgba(32,197,223,0.12)' }]}>
           <RNText style={{ fontSize: 34 }}>🎧</RNText>
         </View>
         <Text style={[s.h, { marginTop: 12, marginBottom: 2 }]}>How can we help?</Text>
         <Text style={[s.sub, { textAlign: 'center' }]}>Order problem, payment question or app feedback - contact the NearKart team.</Text>
       </View>
-      <TouchableOpacity style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 14, borderColor: '#bfe3cf' }]}
+      <TouchableOpacity style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 14, borderColor: LINE }]}
         onPress={() => openMail(SUPPORT_EMAIL)} activeOpacity={0.85}>
-        <View style={[s.mic, { backgroundColor: '#e3ecff', width: 52, height: 52, borderRadius: 16 }]}>
-          <RNText style={{ fontSize: 26 }}>✉️</RNText>
+        <View style={[s.mic, { backgroundColor: 'rgba(32,197,223,0.12)', width: 52, height: 52, borderRadius: 16 }]}>
+          <Ionicons name="mail-outline" size={25} color={BLUE} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={s.sub}>Email us</Text>
@@ -2152,8 +2153,8 @@ function SupportPage({ onBack, color }) {
       </TouchableOpacity>
       <TouchableOpacity style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 14, borderColor: '#bfe3cf' }]}
         onPress={() => callPhone(SUPPORT_PHONE)} activeOpacity={0.85}>
-        <View style={[s.mic, { backgroundColor: '#dcf5e1', width: 52, height: 52, borderRadius: 16 }]}>
-          <RNText style={{ fontSize: 26 }}>📞</RNText>
+        <View style={[s.mic, { backgroundColor: 'rgba(32,197,223,0.12)', width: 52, height: 52, borderRadius: 16 }]}>
+          <Ionicons name="call-outline" size={25} color={BLUE} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={s.sub}>Call us</Text>
@@ -4352,7 +4353,7 @@ function BuyerDeliveryPartnerInfo({ order }) {
     <View style={s.card}>
       <Text style={s.h}>🛵 Delivery Partner</Text>
       <Text style={s.sub}>Your seller is arranging the delivery partner. Your 6-digit order confirmation code appears as soon as the seller approves your order.</Text>
-      {!!info.delivery_otp && info.delivery_verified !== true && <View style={{ marginTop: 12, padding: 14, borderRadius: 12, backgroundColor: '#eef4ff', alignItems: 'center' }}>
+      {!!info.delivery_otp && info.delivery_verified !== true && <View style={{ marginTop: 12, padding: 14, borderRadius: 12, backgroundColor: 'rgba(32,197,223,0.12)', borderWidth: 1, borderColor: LINE, alignItems: 'center' }}>
         <Text style={s.sub}>Show this code to the delivery partner only after receiving your parcel</Text>
         <Text selectable style={{ color: BLUE, fontSize: 28, fontWeight: '900', letterSpacing: 5, marginTop: 4 }}>{info.delivery_otp}</Text>
         <Text style={s.sub}>Valid until {info.otp_expires_at ? new Date(info.otp_expires_at).toLocaleString() : 'expiry'}</Text>
@@ -4390,7 +4391,7 @@ function BuyerDeliveryPartnerInfo({ order }) {
           {info.my_rating ? <Text style={[s.sub, { marginTop: 5 }]}>Your rating: {'★'.repeat(Number(info.my_rating))} ({info.my_rating}/5)</Text> : (
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
               {[1,2,3,4,5].map(n => <TouchableOpacity key={n} disabled={ratingBusy} onPress={() => rateRider(n)}
-                style={{ backgroundColor: '#fff4d6', borderRadius: 10, paddingVertical: 10, paddingHorizontal: 13 }}>
+                style={{ backgroundColor: 'rgba(255,209,102,0.14)', borderWidth: 1, borderColor: GOLD, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 13 }}>
                 <Text style={{ color: '#9a6700', fontWeight: '900' }}>{n} ★</Text>
               </TouchableOpacity>)}
             </View>
@@ -4688,7 +4689,7 @@ function NoteCard({ ic, bg, title, text, time, onPress, right }) {
   return (
     <TouchableOpacity activeOpacity={onPress ? 0.85 : 1} onPress={onPress}
       style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#122b4d', borderColor: LINE }]}>
-      <View style={[s.mic, { backgroundColor: SURFACE }]}><RNText style={{ fontSize: 22 }}>{ic}</RNText></View>
+      <View style={[s.mic, { backgroundColor: 'rgba(32,197,223,0.12)' }]}><Ionicons name={({ '🧾': 'receipt-outline', '✅': 'checkmark-circle-outline', '👨‍🍳': 'restaurant-outline', '🛍️': 'bag-handle-outline', '🛵': 'bicycle-outline', '🎉': 'checkmark-done-circle-outline', '❌': 'close-circle-outline', '📒': 'book-outline', '🔔': 'notifications-outline' })[ic] || 'notifications-outline'} size={22} color={BLUE} /></View>
       <View style={{ flex: 1 }}>
         <RNText style={s.shopN} numberOfLines={2}>{title}</RNText>
         {!!text && <RNText style={s.sub} numberOfLines={2}>{text}</RNText>}
@@ -9232,9 +9233,9 @@ const s = StyleSheet.create({
   abtn: { width: '48.5%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
     paddingVertical: 12, borderRadius: 14, borderWidth: 1.5, marginBottom: 10 },
   adPhotoButton: { borderWidth: 1, borderColor: '#d7c5ee', borderStyle: 'dashed',
-    borderRadius: 13, padding: 14, alignItems: 'center', marginTop: 8, marginBottom: 10, backgroundColor: '#fff8fc' },
+    borderRadius: 13, padding: 14, alignItems: 'center', marginTop: 8, marginBottom: 10, backgroundColor: SURFACE },
   adPhotoButtonText: { color: PINK, fontSize: 13, fontWeight: '800', textAlign: 'center' },
-  adPreview: { width: '100%', height: 170, borderRadius: 14, backgroundColor: '#edf2fb', marginTop: 8, marginBottom: 8 },
+  adPreview: { width: '100%', height: 170, borderRadius: 14, backgroundColor: SURFACE, marginTop: 8, marginBottom: 8 },
   adBox: { backgroundColor: BLUE, borderRadius: 14, padding: 14, marginVertical: 10 },
   billRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12, paddingTop: 12, borderTopWidth: 1,
     borderTopColor: LINE },
