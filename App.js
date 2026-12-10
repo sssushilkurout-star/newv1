@@ -1966,7 +1966,7 @@ const MENU_ICON_NAMES = {
   '📒': 'book-outline', '🔔': 'notifications-outline', '📍': 'location-outline',
   '🏠': 'home-outline', '🌐': 'globe-outline', '🎧': 'headset-outline',
   '🔒': 'lock-closed-outline', '🗑️': 'trash-outline', '↪': 'log-out-outline',
-  '🏪': 'storefront-outline', '🚚': 'car-outline', '🛵': 'bicycle-outline',
+  '🏪': 'storefront-outline', '🕒': 'time-outline', '🚚': 'car-outline', '🛵': 'bicycle-outline',
   '💳': 'card-outline', '🗂️': 'grid-outline', '🏷️': 'pricetag-outline',
   '🎉': 'gift-outline', '📈': 'bar-chart-outline', '⭐': 'star-outline',
   '📊': 'stats-chart-outline', '📋': 'clipboard-outline', '➕': 'add-circle-outline',
