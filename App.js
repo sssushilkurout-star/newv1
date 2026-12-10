@@ -5833,7 +5833,7 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const orderStatus = String(order?.status || '').trim().toLowerCase().replace(/[\\s-]+/g, '_');
-  const canAssign = ['accepted', 'preparing', 'on_the_way', 'out_for_delivery'].includes(orderStatus);
+  const canAssign = ['accepted', 'preparing', 'ready', 'on_the_way', 'out_for_delivery'].includes(orderStatus);
   const refresh = async () => {
     try {
       if (!shop?.id) { setMsg('Shop information is unavailable. Reopen this order and try again.'); return; }
@@ -5845,18 +5845,25 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
       const y = Array.isArray(b) ? b[0] : b;
       setInfo(x || { assigned: false });
       setPartners((y?.partners || []).filter(r => r.status === 'approved' && r.online_status && r.verification_status === 'verified'));
+      setMsg('');
     } catch (e) { setMsg(errMsg(e)); }
   };
   useEffect(() => { refresh(); }, [order.id, shop?.id]);
-  const assign = (rider) => Alert.alert('Assign delivery partner?', rider.name + ' · ' + rider.rider_code, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Assign', onPress: async () => {
-      setBusy(true); setMsg('');
-      try { await rpc('seller_assign_delivery_partner', { p_order_id: order.id, p_rider_id: rider.rider_id }); setMsg('✅ Rider assigned. Buyer delivery OTP was generated when the seller approved the order.'); await refresh(); load(); }
-      catch (e) { setMsg(errMsg(e)); }
-      finally { setBusy(false); }
-    }}
-  ]);
+  const assign = async (rider) => {
+    if (busy) return;
+    setBusy(true);
+    setMsg('Assigning ' + (rider.name || 'rider') + '...');
+    try {
+      await rpc('seller_assign_delivery_partner', { p_order_id: order.id, p_rider_id: rider.rider_id });
+      setMsg('✅ Rider assigned successfully. The order will now appear in the Rider app.');
+      await refresh();
+      load();
+    } catch (e) {
+      setMsg('Could not assign rider: ' + errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  };
   if (order.pickup || !canAssign) return null;
   return (
     <View style={s.card}>
@@ -5879,7 +5886,9 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
             </View>
             <Tag t="Online" kind="g" />
           </View>
-          <Text style={[s.link, { marginTop: 5 }]}>{busy ? 'Assigning...' : 'Tap to assign rider'}</Text>
+          <View style={{ marginTop: 8, alignSelf: 'flex-start' }}>
+            <Btn small kind="g" t={busy ? 'Assigning...' : 'Assign Rider'} disabled={busy} onPress={() => assign(r)} />
+          </View>
         </TouchableOpacity>
       ))}
       {!info?.assigned && partners.length === 0 && <Text style={s.sub}>No approved online riders available right now.</Text>}
