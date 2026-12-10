@@ -136,7 +136,7 @@ function invoiceHtml(o, shopLabel) {
 }
 async function printOrderInvoice(o, shopLabel) {
   try { await Print.printAsync({ html: invoiceHtml(o, shopLabel) }); }
-  catch (e) { Alert.alert('Invoice', trs('PDF print nahi ho paaya: ') + (e && e.message ? e.message : 'Please try again.')); }
+  catch (e) { Alert.alert('Invoice', trs('PDF print nahi ho paaya:') + ' ' + (e && e.message ? e.message : 'Please try again.')); }
 }
 async function shareOrderInvoice(o, shopLabel) {
   try {
@@ -680,7 +680,7 @@ const D = [
   ['Seller delivery charges load ho rahe hain', 'दुकान का डिलीवरी शुल्क लोड हो रहा है', 'ଦୋକାନର ଡେଲିଭରି ଚାର୍ଜ ଲୋଡ୍ ହେଉଛି'],
   ['Seller delivery charges load nahi ho paaye. Retry karein.', 'डिलीवरी शुल्क लोड नहीं हो पाया। दोबारा कोशिश करें।', 'ଡେଲିଭରି ଚାର୍ଜ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।'],
   ['Camera se photo lo ya Gallery se upload karo.', 'कैमरे से फोटो लें या गैलरी से अपलोड करें।', 'କ୍ୟାମେରାରେ ଫଟୋ ନିଅନ୍ତୁ କିମ୍ବା ଗ୍ୟାଲେରୀରୁ ଅପଲୋଡ୍ କରନ୍ତୁ।'],
-  ['PDF print nahi ho paaya: ', 'PDF प्रिंट नहीं हो पाया: ', 'PDF ପ୍ରିଣ୍ଟ ହୋଇପାରିଲା ନାହିଁ: '],
+  ['PDF print nahi ho paaya:', 'PDF प्रिंट नहीं हो पाया:', 'PDF ପ୍ରିଣ୍ଟ ହୋଇପାରିଲା ନାହିଁ:'],
   ['Seller ke configured area/time charges apply honge. 5 km ke baad har extra km par ₹10. Distance GPS coordinates se calculate hota hai.', 'दुकान के तय क्षेत्र/समय के शुल्क लागू होंगे। 5 km के बाद हर अतिरिक्त km पर ₹10 लगेगा। दूरी GPS से मापी जाती है।', 'ଦୋକାନର ନିର୍ଦ୍ଧାରିତ ଅଞ୍ଚଳ/ସମୟ ଚାର୍ଜ ଲାଗୁ ହେବ। 5 km ପରେ ପ୍ରତ୍ୟେକ ଅତିରିକ୍ତ km ପାଇଁ ₹10। ଦୂରତା GPS ଦ୍ୱାରା ଗଣନା ହୁଏ।'],
   ['Delivery Location', 'डिलीवरी लोकेशन', 'ଡେଲିଭରି ଲୋକେସନ୍'],
   ['Search products, shops, and categories',
