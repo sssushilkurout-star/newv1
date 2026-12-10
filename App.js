@@ -1245,6 +1245,17 @@ async function registerPushToken() {
   });
 }
 
+  // Register interactive push actions before tokens are used by the server.
+  await Notif.setNotificationCategoryAsync('NK_SELLER_ORDER', [
+    { identifier: 'OPEN_ORDER', buttonTitle: 'Open Order', options: { opensAppToForeground: true } },
+  ]);
+  await Notif.setNotificationCategoryAsync('NK_BUYER_ORDER', [
+    { identifier: 'TRACK_ORDER', buttonTitle: 'Track Order', options: { opensAppToForeground: true } },
+  ]);
+  await Notif.setNotificationCategoryAsync('NK_DEAL', [
+    { identifier: 'VIEW_DEAL', buttonTitle: 'View Deal', options: { opensAppToForeground: true } },
+  ]);
+
   let permission = await Notif.getPermissionsAsync();
 
   if (permission.status !== 'granted') {
@@ -4703,6 +4714,60 @@ function NoteCard({ ic, bg, title, text, time, onPress, right }) {
     </TouchableOpacity>
   );
 }
+function NotificationFeed({ onOpen }) {
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const load = useCallback(async () => {
+    if (!SESSION?.uid) { setRows([]); return; }
+    setLoading(true); setError('');
+    try {
+      const data = await api('/rest/v1/notifications?select=id,type,title,body,data,image_url,is_read,created_at&order=created_at.desc&limit=40');
+      setRows(Array.isArray(data) ? data : []);
+    } catch (e) { setError(errMsg(e)); }
+    finally { setLoading(false); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  const markAll = async () => {
+    try { await rpc('mark_all_notifications_read', {}); setRows((old) => old.map((n) => ({ ...n, is_read: true }))); }
+    catch (e) { setError(errMsg(e)); }
+  };
+  const open = async (n) => {
+    if (!n.is_read) {
+      try {
+        await api('/rest/v1/notifications?id=eq.' + encodeURIComponent(n.id), { method: 'PATCH', body: { is_read: true } });
+        setRows((old) => old.map((x) => x.id === n.id ? { ...x, is_read: true } : x));
+      } catch (e) { /* navigation remains available if marking read fails */ }
+    }
+    if (onOpen) onOpen(n.data || {}, n);
+  };
+  const unread = rows.filter((n) => !n.is_read).length;
+  return (
+    <View style={{ marginTop: 8 }}>
+      <View style={[s.rowB, { marginHorizontal: 14, marginTop: 12 }]} >
+        <View><RNText style={s.h}>Recent notifications</RNText><RNText style={s.sub}>{unread ? unread + ' unread alerts' : 'You are all caught up'}</RNText></View>
+        <TouchableOpacity onPress={markAll} disabled={!unread} style={{ padding: 9, opacity: unread ? 1 : 0.45 }}><RNText style={{ color: BLUE, fontWeight: '800', fontSize: 12 }}>Mark all read</RNText></TouchableOpacity>
+      </View>
+      {loading && rows.length === 0 && <SkeletonRows count={2} compact />}
+      {!!error && <RNText style={[s.sub, { marginHorizontal: 14, marginTop: 8 }]}>{error}</RNText>}
+      {!loading && rows.length === 0 && !error && <RNText style={[s.sub, { marginHorizontal: 14, marginTop: 8 }]}>No alerts yet. New order and shop updates will appear here.</RNText>}
+      {rows.map((n) => (
+        <TouchableOpacity key={n.id} onPress={() => open(n)} activeOpacity={0.86}
+          style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 11, borderColor: n.is_read ? LINE : BLUE, backgroundColor: n.is_read ? SURFACE : '#12365d' }]} >
+          <View style={[s.mic, { backgroundColor: 'rgba(32,197,223,0.14)' }]}><Ionicons name={n.type === 'new_order' ? 'bag-handle-outline' : n.type === 'offer' || n.type === 'nearby_shop' ? 'pricetag-outline' : 'notifications-outline'} size={22} color={BLUE} /></View>
+          <View style={{ flex: 1 }}>
+            <RNText style={s.shopN} numberOfLines={2}>{n.title || 'NearKart notification'}</RNText>
+            <RNText style={s.sub} numberOfLines={3}>{n.body || ''}</RNText>
+            <RNText style={[s.sub, { marginTop: 4, fontSize: 11 }]}>{when(n.created_at)}</RNText>
+          </View>
+          {!n.is_read && <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: BLUE }} />}
+          <Ionicons name='chevron-forward' size={17} color={MUTE} />
+        </TouchableOpacity>
+      ))}
+      <TouchableOpacity onPress={load} disabled={loading} style={{ alignSelf: 'center', padding: 10 }}><RNText style={{ color: BLUE, fontWeight: '700' }}>{loading ? 'Refreshing…' : 'Refresh notifications'}</RNText></TouchableOpacity>
+    </View>
+  );
+}
 function BuyerNotifications({ session, shops, products, needLogin, onShop, onProduct, onOrders, onBack }) {
   const [os, setOs] = useState([]);
   const [khataReminders, setKhataReminders] = useState([]);
@@ -4729,7 +4794,12 @@ function BuyerNotifications({ session, shops, products, needLogin, onShop, onPro
   return (
     <View style={{ flex: 1 }}>
       <ScrollView style={{ backgroundColor: BG }} refreshControl={<RefreshControl refreshing={ld} onRefresh={load} />}>
-        <Head title="Notifications" sub="Orders, offers, new products and Khata reminders" onBack={onBack} color={PINK} />
+        <Head title="Notifications" sub="Order updates, shop offers and important alerts" onBack={onBack} color={PINK} />
+        {session ? <NotificationFeed onOpen={(data) => {
+          if (data.order_id) onOrders();
+          else if (data.product_id) { const product = products.find((x) => String(x.id) === String(data.product_id)); if (product) onProduct(product); }
+          else if (data.shop_id) { const shop = shops.find((x) => String(x.id) === String(data.shop_id)); if (shop) onShop(shop); }
+        }} /> : null}
 
         {khataReminders.length > 0 && (
           <View>
@@ -7277,7 +7347,8 @@ function SellerNotifications({ os, products, vib, setVib, openOrder, goInventory
   const lowP = products.filter((p) => p.active !== false && Number(p.online_qty) <= Number(p.low_alert || 5));
   return (
     <ScrollView style={{ backgroundColor: BG }}>
-      <SubHead title="Notification" sub="New orders and alerts" color={PINK} onBack={onBack} />
+      <SubHead title="Notifications" sub="New orders and important shop alerts" color={PINK} onBack={onBack} />
+      <NotificationFeed onOpen={(data) => { if (data.order_id) openOrder(data.order_id); }} />
       <View style={[s.card, s.rowB]}>
         <View style={{ flex: 1 }}>
           <Text style={s.shopN}>📳 New order alert (vibration)</Text>
@@ -7706,6 +7777,17 @@ function SellerApp({ shop, setShop, lang, onLang, onLogout, categoryVersion }) {
   const goTab = (k) => { setSelId(null); setTab(k); };
   const openOrder = (id) => { setTab('orders'); setSelId(id); };
   const openNotif = () => { setSelId(null); setMorePage('notif'); setTab('more'); };
+  useEffect(() => {
+    if (!Notif) return undefined;
+    const handleResponse = (response) => {
+      const data = response?.notification?.request?.content?.data || {};
+      if (data.order_id) openOrder(data.order_id);
+      else if (data.shop_id || data.offer_id) openNotif();
+    };
+    const sub = Notif.addNotificationResponseReceivedListener(handleResponse);
+    Notif.getLastNotificationResponseAsync?.().then((response) => { if (response) handleResponse(response); Notif.clearLastNotificationResponseAsync?.().catch(() => {}); }).catch(() => {});
+    return () => sub?.remove?.();
+  }, []);
   let body = null;
   if (tab === 'dash') {
     body = <SellerDash shop={shop} setShop={setShop} os={os} products={products}
@@ -8624,6 +8706,7 @@ function AppContent() {
   }, []);
 
   const profKey = useRef('id');
+  const lastPushResponse = useRef('');
   const lastUrl = useRef('');
   const lastCategorySignature = useRef(null);
   const [sharedProductRoute, setSharedProductRoute] = useState(null);
@@ -8918,6 +9001,24 @@ function AppContent() {
     setRecentProducts((prev) => [{ ...p }, ...prev.filter((x) => String(x.id) !== String(p.id))].slice(0, 20));
     setPage(null); setShopCategoryFilter(null); setFocusId(p.id); setShopSel(sh);
   };
+  useEffect(() => {
+    if (!Notif || role !== 'buyer') return undefined;
+    const handleResponse = (response) => {
+      const req = response?.notification?.request;
+      const id = req?.identifier || '';
+      if (id && lastPushResponse.current === id) return;
+      if (id) lastPushResponse.current = id;
+      const data = req?.content?.data || {};
+      if (data.order_id) { setPage(null); setTab('orders'); }
+      else if (data.product_id) { const product = products.find((x) => String(x.id) === String(data.product_id)); if (product) openProduct(product); }
+      else if (data.shop_id) { const shop = shops.find((x) => String(x.id) === String(data.shop_id)); if (shop) openShop(shop); else setPage('notif'); }
+      else setPage('notif');
+    };
+    const sub = Notif.addNotificationResponseReceivedListener(handleResponse);
+    Notif.getLastNotificationResponseAsync?.().then((response) => { if (response) handleResponse(response); Notif.clearLastNotificationResponseAsync?.().catch(() => {}); }).catch(() => {});
+    return () => sub?.remove?.();
+  }, [role, session?.uid, shops, products]);
+
   const openCat = (c) => {
     setDone(null);
     setPage(null);
