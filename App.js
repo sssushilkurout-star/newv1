@@ -3914,7 +3914,7 @@ function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setPro
   const gpsDistanceKm = dtype === 'delivery' ? shopDistanceKm(cart.shop, loc) : 0;
   let feeState = 'ok', deliveryFee = 0, feeNote = '', feeBad = '';
   if (dtype === 'pickup') feeState = 'pickup';
-  else if (!Number.isFinite(gpsDistanceKm) || gpsDistanceKm < 0) { feeState = 'error'; feeBad = trs('Please enable your location to continue.'); }
+  else if (!Number.isFinite(gpsDistanceKm) || gpsDistanceKm < 0) { feeState = 'error'; feeBad = !hasValidGps(loc) ? trs('Please enable your location to continue.') : 'Shop location is not available yet. Please contact the shop.'; }
   else if (!cart.shop || cart.shop.delivery_enabled === false) { feeState = 'error'; feeBad = 'This shop is not accepting home delivery. Choose Pickup.'; }
   else if (feesLoading || feesFor !== shopId) { feeState = 'loading'; feeBad = trs('Seller delivery charges load ho rahe hain'); }
   else if (feesError) { feeState = 'error'; feeBad = trs('Seller delivery charges load nahi ho paaye. Retry karein.'); }
@@ -4142,13 +4142,13 @@ function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setPro
             {feeState === 'pickup' ? money(0) + ' (Pickup)'
               : feeState === 'loading' ? 'Checking...'
               : feeState === 'address' ? 'Enter address'
-              : feeState === 'unavailable' || feeState === 'error' ? 'Not available'
+              : feeState === 'unavailable' ? 'Not available' : feeState === 'error' && !hasValidGps(loc) ? 'Location select karein' : feeState === 'error' ? 'Please retry'
               : feeUnknown ? 'Set by shop' : money(deliveryFee)}
           </RNText>
         </View>
         <View style={[s.rowB, { marginTop: 8 }]}>
-          <Text style={s.h}>Total payable</Text>
-          <Text style={s.h}>{money(orderTotal)}</Text>
+          <Text style={[s.h, { fontSize: 23 }]}>Total payable</Text>
+          <Text style={[s.h, { fontSize: 23 }]}>{money(orderTotal)}</Text>
         </View>
         {dtype === 'delivery' && !!deliverySlot && <View style={{ marginTop: 8 }}><TouchableOpacity onPress={() => setShowFeeInfo((v) => !v)} activeOpacity={0.75} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6 }}><Ionicons name="information-circle-outline" size={17} color={BLUE} /><Text style={{ color: BLUE, fontWeight: '700', marginLeft: 6 }}>{trs('Charges kaise lagte hain')}</Text><Ionicons name={showFeeInfo ? 'chevron-up' : 'chevron-down'} size={16} color={BLUE} style={{ marginLeft: 4 }} /></TouchableOpacity>{showFeeInfo && <Text style={s.sub}>{trs('Seller ke configured area/time charges apply honge. 5 km ke baad har extra km par ₹10. Distance GPS coordinates se calculate hota hai.')}</Text>}</View>}
         {feeUnknown && <Text style={[s.sub, { marginTop: 6 }]}>Any delivery charge of this shop is added when the order is placed. The final amount is confirmed on the order.</Text>}
