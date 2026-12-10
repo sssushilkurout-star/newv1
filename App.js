@@ -5542,6 +5542,7 @@ function SellerDash({ shop, setShop, os, products, goTab, openOrder, reloadP, or
           </TouchableOpacity>
         </View>
       </View>
+      </View>
       <Msg t={msg} ok={msg.startsWith('✅')} />
       <Msg t={ordersErr} />
       <View style={[s.card, { backgroundColor: uiPage.surface_color || undefined, borderColor: uiPage.border_color || undefined, borderRadius: uiRadius }]}>
