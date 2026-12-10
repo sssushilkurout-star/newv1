@@ -97,6 +97,7 @@
  * (shops.photo_url, products.image_url, shops.qr_url). For a big production launch move them to Supabase Storage.
  */
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { T } from './theme';
 import {
   Animated, View, Text as NativeText, TextInput as RNTextInput, ScrollView, TouchableOpacity, StyleSheet,
   SafeAreaView, StatusBar, RefreshControl, Modal, Alert as NativeAlert, Vibration, Image, AppState,
@@ -673,6 +674,12 @@ const D = [
   ['Use my current location',
     'मेरी मौजूदा लोकेशन इस्तेमाल करें',
     'ମୋ ବର୍ତ୍ତମାନ ଲୋକେସନ୍ ବ୍ୟବହାର କରନ୍ତୁ'],
+  ['Please enable your location to continue.', 'जारी रखने के लिए कृपया अपनी लोकेशन चालू करें।', 'ଜାରି ରଖିବାକୁ ଦୟାକରି ଆପଣଙ୍କ ଲୋକେସନ୍ ଚାଲୁ କରନ୍ତୁ।'],
+  ['Use current location', 'मौजूदा लोकेशन इस्तेमाल करें', 'ବର୍ତ୍ତମାନର ଲୋକେସନ୍ ବ୍ୟବହାର କରନ୍ତୁ'],
+  ['Charges kaise lagte hain', 'डिलीवरी शुल्क कैसे लगता है', 'ଡେଲିଭରି ଚାର୍ଜ କିପରି ଲାଗେ'],
+  ['Seller delivery charges load ho rahe hain', 'दुकान का डिलीवरी शुल्क लोड हो रहा है', 'ଦୋକାନର ଡେଲିଭରି ଚାର୍ଜ ଲୋଡ୍ ହେଉଛି'],
+  ['Seller delivery charges load nahi ho paaye. Retry karein.', 'डिलीवरी शुल्क लोड नहीं हो पाया। दोबारा कोशिश करें।', 'ଡେଲିଭରି ଚାର୍ଜ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।'],
+  ['Seller ke configured area/time charges apply honge. 5 km ke baad har extra km par ₹10. Distance GPS coordinates se calculate hota hai.', 'दुकान के तय क्षेत्र/समय के शुल्क लागू होंगे। 5 km के बाद हर अतिरिक्त km पर ₹10 लगेगा। दूरी GPS से मापी जाती है।', 'ଦୋକାନର ନିର୍ଦ୍ଧାରିତ ଅଞ୍ଚଳ/ସମୟ ଚାର୍ଜ ଲାଗୁ ହେବ। 5 km ପରେ ପ୍ରତ୍ୟେକ ଅତିରିକ୍ତ km ପାଇଁ ₹10। ଦୂରତା GPS ଦ୍ୱାରା ଗଣନା ହୁଏ।'],
   ['Delivery Location', 'डिलीवरी लोकेशन', 'ଡେଲିଭରି ଲୋକେସନ୍'],
   ['Search products, shops, and categories',
     'प्रोडक्ट, दुकान और श्रेणी खोजें',
@@ -3907,10 +3914,10 @@ function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setPro
   const gpsDistanceKm = dtype === 'delivery' ? shopDistanceKm(cart.shop, loc) : 0;
   let feeState = 'ok', deliveryFee = 0, feeNote = '', feeBad = '';
   if (dtype === 'pickup') feeState = 'pickup';
-  else if (!Number.isFinite(gpsDistanceKm) || gpsDistanceKm < 0) { feeState = 'error'; feeBad = 'Please enable your location to continue.'; }
+  else if (!Number.isFinite(gpsDistanceKm) || gpsDistanceKm < 0) { feeState = 'error'; feeBad = trs('Please enable your location to continue.'); }
   else if (!cart.shop || cart.shop.delivery_enabled === false) { feeState = 'error'; feeBad = 'This shop is not accepting home delivery. Choose Pickup.'; }
-  else if (feesLoading || feesFor !== shopId) { feeState = 'loading'; feeBad = 'Seller delivery charges load ho rahe hain.'; }
-  else if (feesError) { feeState = 'error'; feeBad = 'Seller delivery charges load nahi ho paaye. Retry karein.'; }
+  else if (feesLoading || feesFor !== shopId) { feeState = 'loading'; feeBad = trs('Seller delivery charges load ho rahe hain'); }
+  else if (feesError) { feeState = 'error'; feeBad = trs('Seller delivery charges load nahi ho paaye. Retry karein.'); }
   else {
     deliveryFee = deliveryFeeForLocation(cart.shop, deliveryFees, addressForFee, loc);
     if (!Number.isFinite(deliveryFee)) { feeState = 'error'; feeBad = 'Delivery fee calculate nahi ho paayi.'; }
@@ -3940,7 +3947,7 @@ function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setPro
       setMsg(dtype === 'delivery' ? 'Enter name, 10-digit phone, full address and 6-digit PIN Code' : 'Enter your name and 10-digit phone'); return;
     }
     if (dtype === 'delivery' && (!cart.shop || cart.shop.delivery_enabled === false || !hasValidGps(loc))) {
-      setMsg('Please enable your location to continue, or choose Pickup.');
+      setMsg(trs('Please enable your location to continue.') + ' / ' + trs('Pickup'));
       return;
     }
     if (pay === 'upi') {
@@ -4143,7 +4150,7 @@ function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setPro
           <Text style={s.h}>Total payable</Text>
           <Text style={s.h}>{money(orderTotal)}</Text>
         </View>
-        {dtype === 'delivery' && !!deliverySlot && <View style={{ marginTop: 8 }}><TouchableOpacity onPress={() => setShowFeeInfo((v) => !v)} activeOpacity={0.75} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6 }}><Ionicons name="information-circle-outline" size={17} color={BLUE} /><Text style={{ color: BLUE, fontWeight: '700', marginLeft: 6 }}>Charges kaise lagte hain</Text><Ionicons name={showFeeInfo ? 'chevron-up' : 'chevron-down'} size={16} color={BLUE} style={{ marginLeft: 4 }} /></TouchableOpacity>{showFeeInfo && <Text style={s.sub}>Seller ke configured area/time charges apply honge. 5 km ke baad har extra km par ₹10. Distance GPS coordinates se calculate hota hai.</Text>}</View>}
+        {dtype === 'delivery' && !!deliverySlot && <View style={{ marginTop: 8 }}><TouchableOpacity onPress={() => setShowFeeInfo((v) => !v)} activeOpacity={0.75} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6 }}><Ionicons name="information-circle-outline" size={17} color={BLUE} /><Text style={{ color: BLUE, fontWeight: '700', marginLeft: 6 }}>{trs('Charges kaise lagte hain')}</Text><Ionicons name={showFeeInfo ? 'chevron-up' : 'chevron-down'} size={16} color={BLUE} style={{ marginLeft: 4 }} /></TouchableOpacity>{showFeeInfo && <Text style={s.sub}>{trs('Seller ke configured area/time charges apply honge. 5 km ke baad har extra km par ₹10. Distance GPS coordinates se calculate hota hai.')}</Text>}</View>}
         {feeUnknown && <Text style={[s.sub, { marginTop: 6 }]}>Any delivery charge of this shop is added when the order is placed. The final amount is confirmed on the order.</Text>}
         {feeState === 'loading' && <SkeletonRows count={1} compact />}
         {feeState === 'address' && <Text style={[s.sub, { marginTop: 6 }]}>This shop charges delivery by area. Enter your full address below to see the delivery charge.</Text>}
@@ -4155,7 +4162,7 @@ function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setPro
         {feeState === 'error' && (
           <View style={{ marginTop: 8 }}>
             <Msg t={feeBad || 'Delivery charge could not be verified.'} />
-            {!hasValidGps(loc) && dtype === 'delivery' && <Btn kind="o" t="Use current location" onPress={onOpenLocation} style={{ marginTop: 8, minHeight: 48 }} />}
+            {!hasValidGps(loc) && dtype === 'delivery' && <Btn kind="o" t={trs('Use current location')} onPress={onOpenLocation} style={{ marginTop: 8, minHeight: 48 }} />}
             {!!feesError && <Btn small kind="o" t="Retry" onPress={() => setFeesTick((n) => n + 1)} />}
           </View>
         )}
@@ -9147,7 +9154,7 @@ export default App;
 const s = StyleSheet.create({
   btn: { backgroundColor: BLUE, borderRadius: 15, paddingVertical: 13, paddingHorizontal: 17,
     alignItems: 'center', justifyContent: 'center', minHeight: 48, shadowColor: BLUE, shadowOpacity: 0.28, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
-  btnS: { paddingVertical: 9, paddingHorizontal: 13, minHeight: 42, borderRadius: 12 },
+  btnS: { paddingVertical: 9, paddingHorizontal: 13, minHeight: T.tapTarget, borderRadius: T.radius.sm },
   btnO: { backgroundColor: SURFACE, borderWidth: 1.5, borderColor: BLUE },
   btnR: { backgroundColor: SURFACE, borderWidth: 1.5, borderColor: RED },
   btnT: { color: '#fff', fontWeight: '800', fontSize: 15 },
@@ -9161,7 +9168,7 @@ const s = StyleSheet.create({
     overflow: 'hidden', alignSelf: 'flex-start' },
   tagS: { fontSize: 10, paddingHorizontal: 6, paddingVertical: 2 },
   msg: { padding: 12, borderRadius: 12, marginVertical: 6 },
-  head: { backgroundColor: DARK, paddingTop: 14,
+  head: { backgroundColor: T.color.header, paddingTop: 14,
     paddingHorizontal: 17, paddingBottom: 19, borderBottomLeftRadius: 22, borderBottomRightRadius: 22 },
   headT: { color: '#fff', fontSize: 24, fontWeight: '800', marginTop: 8 },
   rowB: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
@@ -9245,5 +9252,5 @@ const s = StyleSheet.create({
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 56, borderRadius: 30, paddingVertical: 5 },
   tabOn: { backgroundColor: '#174c70', borderWidth: 1, borderColor: '#20c5df' },
   tabIconWrap: { width: 34, height: 28, alignItems: 'center', justifyContent: 'center' },
-  tabT: { fontSize: 11, color: MUTE, marginTop: 2 },
+  tabT: { fontSize: T.font.tab, color: MUTE, marginTop: 2 },
 });
