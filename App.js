@@ -5854,7 +5854,7 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
       finally { setBusy(false); }
     }}
   ]);
-  if (order.pickup || !['accepted','preparing','out_for_delivery'].includes(order.status)) return null;
+  if (order.pickup || !['accepted','preparing','on_the_way','out_for_delivery'].includes(order.status)) return null;
   return (
     <View style={s.card}>
       <Text style={s.h}>🛵 Delivery Partner Assignment</Text>
@@ -5865,7 +5865,7 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
           <Tag t="Assigned to this order" kind="g" />
         </View>
       )}
-      {!info?.assigned && <Text style={s.sub}>{order.status === 'out_for_delivery' ? 'This order is already marked Out for Delivery. Assign an approved online rider now so it appears in the Rider app.' : 'Select an online rider approved by your shop.'}</Text>}
+      {!info?.assigned && <Text style={s.sub}>{['on_the_way','out_for_delivery'].includes(order.status) ? 'This order is already marked Out for Delivery. Assign an approved online rider now so it appears in the Rider app.' : 'Select an online rider approved by your shop.'}</Text>}
       {!!msg && <Msg t={msg} />}
       {!info?.assigned && partners.map(r => (
         <TouchableOpacity key={r.rider_id} onPress={() => assign(r)} disabled={busy} style={{ borderTopWidth: 1, borderTopColor: LINE, paddingVertical: 10 }}>
