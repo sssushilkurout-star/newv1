@@ -100,7 +100,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { T } from './theme';
 import {
   Animated, View, Text as NativeText, TextInput as RNTextInput, ScrollView, TouchableOpacity, StyleSheet,
-  SafeAreaView, StatusBar, RefreshControl, Modal, Alert as NativeAlert, Vibration, Image, AppState,
+  StatusBar, RefreshControl, Modal, Alert as NativeAlert, Vibration, Image, AppState,
   Linking, Share, Switch, KeyboardAvoidingView, Platform, useWindowDimensions,
 } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -1905,6 +1905,21 @@ function Stars({ v, onChange, size = 22 }) {
     </View>
   );
 }
+// One shared safe-area scaffold for every full-screen route. The top spacer keeps
+// status-bar content clear while preserving the selected header colour behind it.
+// Bottom inset is enabled on screens without an in-app tab bar; tab bars consume it themselves.
+function AppScaffold({ children, backgroundColor = BG, topBackgroundColor, bottomInset = true }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, backgroundColor }}>
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+      <View pointerEvents="none" style={{ height: insets.top, backgroundColor: topBackgroundColor || backgroundColor }} />
+      <View style={{ flex: 1, minHeight: 0, backgroundColor }}>{children}</View>
+      {bottomInset && <View pointerEvents="none" style={{ height: insets.bottom, backgroundColor }} />}
+    </View>
+  );
+}
+
 function Head({ title, sub, onBack, right, color }) {
   return (
     <View style={s.head}>
@@ -2025,8 +2040,7 @@ function Sheet({ onClose, children }) {
 }
 function LangScreen({ onPick, current, onClose }) {
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: DARK, justifyContent: 'center', padding: 24 }}>
-      <StatusBar barStyle="light-content" />
+    <View style={{ flex: 1, backgroundColor: DARK, justifyContent: 'center', padding: 24 }}>
       <View style={{ alignItems: 'center' }}><Logo size={34} /></View>
       <RNText
         style={{ color: '#cfdcf7', textAlign: 'center', marginTop: 24, marginBottom: 18, fontSize: 16,
@@ -2041,7 +2055,7 @@ function LangScreen({ onPick, current, onClose }) {
       <TouchableOpacity onPress={onClose} style={{ alignItems: 'center', padding: 12 }}>
         <RNText style={{ color: '#cfdcf7', fontSize: 18 }}>✕</RNText>
       </TouchableOpacity>
-    </SafeAreaView>
+    </View>
   );
 }
 function LocSheet({ loc, onClose, onSave }) {
@@ -2957,10 +2971,10 @@ function Home({ categories = [], homeCategories = [], homeDesign = null, activeC
           ],
         }} />
         <View style={s.rowB}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 0 }}>
             <Logo />
           </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flexShrink: 0 }}>
             <TouchableOpacity onPress={onWishlist} style={{ padding: 2 }}>
               <RNText style={{ fontSize: 23, color: '#fff' }}>♡</RNText>
             </TouchableOpacity>
@@ -2968,7 +2982,7 @@ function Home({ categories = [], homeCategories = [], homeDesign = null, activeC
               <RNText style={{ fontSize: 24 }}>🔔</RNText>
               {!!bellCount && <View style={s.badge}><RNText style={s.badgeT}>{bellCount > 9 ? '9+' : bellCount}</RNText></View>}
             </TouchableOpacity>
-            <TouchableOpacity onPress={onProfile} style={s.avatarS}>
+            <TouchableOpacity onPress={onProfile} style={[s.avatarS, { width: 40, height: 40, borderRadius: 20 }]}>
               <RNText style={{ fontSize: 20 }}>👤</RNText>
             </TouchableOpacity>
           </View>
@@ -9137,31 +9151,35 @@ function AppContent() {
 
   if (showLang) {
     return (
-      <LangScreen current={lang} onPick={changeLang} onClose={() => setShowLang(false)} />
+      <AppScaffold backgroundColor={DARK} topBackgroundColor={DARK} bottomInset>
+        <LangScreen current={lang} onPick={changeLang} onClose={() => setShowLang(false)} />
+      </AppScaffold>
     );
   }
 
   if (recovery) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: BG }}>
-        <StatusBar barStyle="dark-content" />
+      <AppScaffold backgroundColor={BG} topBackgroundColor={BG} bottomInset>
         <ResetPassword recovery={recovery} onDone={() => { setRecovery(null); setAuthRole('buyer'); }} />
-      </SafeAreaView>
+      </AppScaffold>
     );
   }
 
   if (authRole) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: BG }}>
-        <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+      <AppScaffold backgroundColor={BG} topBackgroundColor={BLUE} bottomInset>
         <AuthScreen role={authRole} onSession={onSession} onClose={() => setAuthRole(null)} />
-      </SafeAreaView>
+      </AppScaffold>
     );
   }
 
   // ---------- delivery partner ----------
   if (session && role === 'rider') {
-    return <SafeAreaView style={{ flex: 1, backgroundColor: BG }}><StatusBar barStyle="light-content" backgroundColor={BG} translucent={false} /><View style={{ flex: 1, paddingTop: insets.top, backgroundColor: BG }}><RiderHome session={session} onLogout={logout} /></View></SafeAreaView>;
+    return (
+      <AppScaffold backgroundColor={BG} topBackgroundColor={BG} bottomInset>
+        <RiderHome session={session} onLogout={logout} />
+      </AppScaffold>
+    );
   }
 
   // ---------- seller (Partner Hub) ----------
@@ -9176,10 +9194,9 @@ function AppContent() {
         onLogout={logout} loadErr={shopErr} />;
     }
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: BG }}>
-        <StatusBar barStyle="light-content" backgroundColor={BG} translucent={false} />
-        <View style={{ flex: 1, backgroundColor: BG, paddingTop: insets.top }}>{sbody}</View>
-      </SafeAreaView>
+      <AppScaffold backgroundColor={BG} topBackgroundColor={T.color.header || BG} bottomInset={!myShop}>
+        {sbody}
+      </AppScaffold>
     );
   }
 
@@ -9260,8 +9277,7 @@ function AppContent() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: SURFACE }}>
-      <StatusBar barStyle="light-content" backgroundColor={BG} translucent={false} />
+    <AppScaffold backgroundColor={SURFACE} topBackgroundColor={tab === 'home' ? T.color.header : BG} bottomInset={!!done}>
       <View style={{ flex: 1, backgroundColor: BG }}>{body}</View>
       {!done && (
         <TabBar cur={tab} onPick={pick} tabs={[
@@ -9275,7 +9291,7 @@ function AppContent() {
       {locOpen && <LocSheet loc={loc} onClose={() => setLocOpen(false)} onSave={saveLoc} />}
       {showFirstLoginTrust && <FirstLoginTrustModal lang={lang} onContinue={() => { store.set('buyer_first_login_trust_v1', '1'); setShowFirstLoginTrust(false); }} />}
       <ProfessionalDialog dialog={appDialog} onClose={() => setAppDialog(null)} />
-    </SafeAreaView>
+    </AppScaffold>
   );
 }
 
