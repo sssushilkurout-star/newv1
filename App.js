@@ -4078,6 +4078,7 @@ function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setPro
     setBusy(false);
   };
   return (
+    <View style={{ flex: 1, backgroundColor: BG }}>
     <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: BG }} contentContainerStyle={{ paddingBottom: 142 }}>
       <Head title="Cart" sub={cart.shop.name} color={GREEN} />
       {shopGroups.length > 1 && <View style={{ marginHorizontal: 14, marginTop: 12, padding: 12, borderRadius: 15, backgroundColor: '#102b4d', borderWidth: 1, borderColor: '#29496d' }}>
@@ -4216,6 +4217,7 @@ function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setPro
       <Msg t={msg} />
       <Btn kind="g" t={busy ? 'Please wait...' : feeState === 'loading' ? 'Checking delivery charge...' : !canPlace ? 'Delivery not available' : pay === 'khata' && kLoading ? 'Checking Khata credit...' : pay === 'khata' && !kOk ? 'Khata credit not enough' : 'Place order • ' + money(orderTotal)} onPress={place} disabled={busy || !canPlace || (pay === 'khata' && (kLoading || !kOk))} style={{ minHeight: 54 }} />
       {!session && <Text style={[s.sub, { textAlign: 'center', marginTop: 6 }]}>Login or sign up to continue</Text>}
+    </View>
     </View>
   );
 }
