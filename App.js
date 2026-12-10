@@ -1938,7 +1938,7 @@ function MenuRow({ ic, bg, title, sub, onPress, danger, last }) {
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[s.shopN, { color: '#F3F7FF' }, danger && { color: '#FF8298' }]}>{title}</Text>
-        {!!sub && <Text style={[s.sub, { color: '#B7CBE2' }]} numberOfLines={2}>{sub}</Text>
+        {!!sub && <Text style={[s.sub, { color: '#B7CBE2' }]} numberOfLines={2}>{sub}</Text>}
       </View>
       <RNText style={{ color: danger ? RED : '#9aa3b2', fontSize: 22 }}>›</RNText>
     </TouchableOpacity>
