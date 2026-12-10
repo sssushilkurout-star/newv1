@@ -5832,8 +5832,11 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
   const [partners, setPartners] = useState([]);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const orderStatus = String(order?.status || '').trim().toLowerCase().replace(/[\\s-]+/g, '_');
+  const canAssign = ['accepted', 'preparing', 'on_the_way', 'out_for_delivery'].includes(orderStatus);
   const refresh = async () => {
     try {
+      if (!shop?.id) { setMsg('Shop information is unavailable. Reopen this order and try again.'); return; }
       const [a,b] = await Promise.all([
         rpc('seller_get_order_delivery_info', { p_order_id: order.id }),
         rpc('seller_get_delivery_partners', { p_shop_id: shop.id, p_search: null })
@@ -5844,7 +5847,7 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
       setPartners((y?.partners || []).filter(r => r.status === 'approved' && r.online_status && r.verification_status === 'verified'));
     } catch (e) { setMsg(errMsg(e)); }
   };
-  useEffect(() => { refresh(); }, [order.id, shop.id]);
+  useEffect(() => { refresh(); }, [order.id, shop?.id]);
   const assign = (rider) => Alert.alert('Assign delivery partner?', rider.name + ' · ' + rider.rider_code, [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Assign', onPress: async () => {
@@ -5854,7 +5857,7 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
       finally { setBusy(false); }
     }}
   ]);
-  if (order.pickup || !['accepted','preparing','on_the_way','out_for_delivery'].includes(order.status)) return null;
+  if (order.pickup || !canAssign) return null;
   return (
     <View style={s.card}>
       <Text style={s.h}>🛵 Delivery Partner Assignment</Text>
@@ -5865,7 +5868,7 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
           <Tag t="Assigned to this order" kind="g" />
         </View>
       )}
-      {!info?.assigned && <Text style={s.sub}>{['on_the_way','out_for_delivery'].includes(order.status) ? 'This order is already marked Out for Delivery. Assign an approved online rider now so it appears in the Rider app.' : 'Select an online rider approved by your shop.'}</Text>}
+      {!info?.assigned && <Text style={s.sub}>{['on_the_way','out_for_delivery'].includes(orderStatus) ? 'This order is already marked Out for Delivery. Assign an approved online rider now so it appears in the Rider app.' : 'Select an online rider approved by your shop.'}</Text>}
       {!!msg && <Msg t={msg} />}
       {!info?.assigned && partners.map(r => (
         <TouchableOpacity key={r.rider_id} onPress={() => assign(r)} disabled={busy} style={{ borderTopWidth: 1, borderTopColor: LINE, paddingVertical: 10 }}>
