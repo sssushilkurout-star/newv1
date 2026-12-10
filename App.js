@@ -1937,8 +1937,8 @@ function MenuRow({ ic, bg, title, sub, onPress, danger, last }) {
         <Ionicons name={iconName} size={21} color={danger ? RED : BLUE} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={[s.shopN, danger && { color: RED }]}>{title}</Text>
-        {!!sub && <Text style={s.sub} numberOfLines={2}>{sub}</Text>}
+        <Text style={[s.shopN, { color: '#F3F7FF' }, danger && { color: '#FF8298' }]}>{title}</Text>
+        {!!sub && <Text style={[s.sub, { color: '#B7CBE2' }]} numberOfLines={2}>{sub}</Text>
       </View>
       <RNText style={{ color: danger ? RED : '#9aa3b2', fontSize: 22 }}>›</RNText>
     </TouchableOpacity>
@@ -1950,6 +1950,11 @@ const MENU_ICON_NAMES = {
   '📒': 'book-outline', '🔔': 'notifications-outline', '📍': 'location-outline',
   '🏠': 'home-outline', '🌐': 'globe-outline', '🎧': 'headset-outline',
   '🔒': 'lock-closed-outline', '🗑️': 'trash-outline', '↪': 'log-out-outline',
+  '🏪': 'storefront-outline', '🚚': 'car-outline', '🛵': 'bicycle-outline',
+  '💳': 'card-outline', '🗂️': 'grid-outline', '🏷️': 'pricetag-outline',
+  '🎉': 'gift-outline', '📈': 'bar-chart-outline', '⭐': 'star-outline',
+  '📊': 'stats-chart-outline', '📋': 'clipboard-outline', '➕': 'add-circle-outline',
+  '📣': 'megaphone-outline', '💰': 'cash-outline', '🧾': 'receipt-outline',
 };
 function SkeletonRows({ count = 3, compact = false }) {
   return (
@@ -1975,8 +1980,8 @@ function ProfTile({ ic, bg, title, sub, onPress, danger, badge }) {
         <Ionicons name={MENU_ICON_NAMES[ic] || ic || "grid-outline"} size={22} color={danger ? RED : BLUE} />
         {!!badge && <View style={s.badge}><RNText style={s.badgeT}>{badge}</RNText></View>}
       </View>
-      <Text style={[s.shopN, { marginTop: 10, fontSize: 15 }, danger && { color: RED }]} numberOfLines={1}>{title}</Text>
-      <Text style={s.sub} numberOfLines={1}>{sub}</Text>
+      <Text style={[s.shopN, { color: '#F3F7FF', marginTop: 10, fontSize: 15 }, danger && { color: '#FF8298' }]} numberOfLines={1}>{title}</Text>
+      <Text style={[s.sub, { color: '#B7CBE2' }]} numberOfLines={1}>{sub}</Text>
     </TouchableOpacity>
   );
 }
@@ -5529,20 +5534,31 @@ function SellerDash({ shop, setShop, os, products, goTab, openOrder, reloadP, or
       <Msg t={msg} ok={msg.startsWith('✅')} />
       <Msg t={ordersErr} />
       <View style={[s.card, { backgroundColor: uiPage.surface_color || undefined, borderColor: uiPage.border_color || undefined, borderRadius: uiRadius }]}>
-        <Text style={[s.h, { color: uiPage.text_color || undefined }]}>Shop Overview</Text>
+        <View style={{ marginBottom: 10 }}>
+          <Text style={[s.h, { color: '#F3F7FF', fontSize: 19, marginBottom: 3 }]}>Shop Overview</Text>
+          <Text style={{ color: '#75DCEB', fontSize: 11, fontWeight: '800', letterSpacing: 1 }}>TODAY AT YOUR SHOP</Text>
+        </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
           {stats.map(([ic, v, l, bg]) => <StatTile key={l} ic={ic} v={v} label={trs(l)} bg={bg} />)}
         </View>
       </View>
       <View style={[s.card, { backgroundColor: uiPage.surface_color || undefined, borderColor: uiPage.border_color || undefined, borderRadius: uiRadius }]}>
-        <Text style={[s.h, { color: uiPage.text_color || undefined }]}>📍 Shop Area & PIN Code</Text>
-        <Text style={[s.sub, { color: uiPage.muted_text_color || undefined }]}>PIN Code helps identify your shop's local postal area.</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+          <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: 'rgba(32,197,223,0.14)', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="location-outline" size={21} color={BLUE} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={[s.h, { color: '#F3F7FF', marginBottom: 1 }]}>Shop Area & PIN Code</Text>
+            <Text style={{ color: '#B7CBE2', fontSize: 12 }}>PIN Code helps identify your shop's local postal area.</Text>
+          </View>
+        </View>
         <Field label="6-digit Shop PIN Code" value={shopPincode} onChangeText={(v) => setShopPincode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" maxLength={6} />
         <Btn t={pinBusy ? 'Saving...' : 'Save Shop PIN Code'} onPress={savePin} disabled={pinBusy} />
       </View>
       <View style={[s.card, { backgroundColor: uiPage.surface_color || undefined, borderColor: uiPage.border_color || undefined, borderRadius: uiRadius }]}>
         <View style={s.rowB}>
-          <Text style={[s.h, { color: uiPage.text_color || undefined }]}>📣 Live Shop Advertisement</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, flex: 1 }}>
+            <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: 'rgba(32,197,223,0.14)', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="megaphone-outline" size={20} color={BLUE} /></View>
+            <Text style={[s.h, { color: '#F3F7FF', marginBottom: 0, flex: 1 }]}>Live Shop Advertisement</Text>
+          </View>
           <Tag t={shop.offer ? 'Published' : 'Empty'} />
         </View>
         {!!shop.offer_image_url && <Image source={{ uri: shop.offer_image_url }} style={{ width: '100%', height: 145, borderRadius: 12, marginBottom: 10 }} resizeMode="cover" />}
@@ -5550,7 +5566,7 @@ function SellerDash({ shop, setShop, os, products, goTab, openOrder, reloadP, or
           <RNText style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>{shop.offer}</RNText>
         </View>}
         <TouchableOpacity onPress={pickOfferPhoto} style={{ borderWidth: 1, borderStyle: 'dashed', borderColor: '#9aabbf', borderRadius: 12, minHeight: 86, alignItems: 'center', justifyContent: 'center', marginBottom: 10, overflow: 'hidden' }}>
-          {offerPhoto?.uri ? <Image source={{ uri: offerPhoto.uri }} style={{ width: '100%', height: 110 }} resizeMode="cover" /> : <Text style={[s.sub, { color: uiPage.muted_text_color || undefined }]}>＋ Select advertisement banner photo</Text>}
+          {offerPhoto?.uri ? <Image source={{ uri: offerPhoto.uri }} style={{ width: '100%', height: 110 }} resizeMode="cover" /> : <Text style={{ color: '#C5D8EE', fontSize: 13, fontWeight: '700' }}>＋ Select advertisement banner photo</Text>}
         </TouchableOpacity>
         <Field label="Offer (shown to customers)" value={offer} onChangeText={setOffer} placeholder="Weekend special: 20% OFF" autoCapitalize="sentences" />
         <Field label="Advertisement End Date (optional)" value={offerEndDate}
@@ -5574,12 +5590,19 @@ function SellerDash({ shop, setShop, os, products, goTab, openOrder, reloadP, or
       )}
       <View style={[s.card, { backgroundColor: uiPage.surface_color || undefined, borderColor: uiPage.border_color || undefined, borderRadius: uiRadius }]}>
         <View style={s.rowB}>
-          <Text style={[s.h, { color: uiPage.text_color || undefined }]}>Recent Customer Orders</Text>
+          <View>
+            <Text style={[s.h, { color: '#F3F7FF', marginBottom: 2 }]}>Recent Customer Orders</Text>
+            <Text style={{ color: '#75DCEB', fontSize: 11, fontWeight: '700' }}>LATEST ACTIVITY</Text>
+          </View>
           <TouchableOpacity onPress={() => goTab('orders')}>
             <Text style={s.link}>View All →</Text>
           </TouchableOpacity>
         </View>
-        {os.length === 0 && <Text style={[s.sub, { color: uiPage.muted_text_color || undefined }]}>No orders yet.</Text>}
+        {os.length === 0 && <View style={{ alignItems: 'center', paddingVertical: 18, paddingHorizontal: 12, backgroundColor: '#102B4D', borderRadius: 14, borderWidth: 1, borderColor: '#294768' }}>
+            <Ionicons name="receipt-outline" size={28} color={BLUE} />
+            <Text style={{ color: '#D6E5F5', fontWeight: '700', marginTop: 7 }}>No customer orders yet</Text>
+            <Text style={{ color: '#9FB6D0', fontSize: 12, marginTop: 3, textAlign: 'center' }}>New orders will appear here when customers place them.</Text>
+          </View>}
         {os.slice(0, 3).map((o) => (
           <TouchableOpacity key={o.id} style={s.prow} onPress={() => openOrder(o.id)}>
             <View style={{ flex: 1 }}>
@@ -7487,7 +7510,7 @@ function SellerMore({ shop, setShop, lang, onLang, onLogout, os, products, reloa
         <Btn kind="o" t="🧾 View Transactions" onPress={() => setPage('transactions')} style={{ minHeight: 44, marginTop: 9 }} />
       </View>
 
-      <Text style={[s.h, { marginHorizontal: 14, marginTop: 14, marginBottom: 0 }]}>Shop Management</Text>
+      <Text style={[s.h, { color: '#F3F7FF', marginHorizontal: 14, marginTop: 16, marginBottom: 8, fontSize: 18 }]}>Shop Management</Text>
       <View style={[s.card, { padding: 0, overflow: 'hidden' }]}>
         <MenuRow ic="🏪" bg="#e3ecff" title="Manage Your Shop" sub="Shop photo, details and categories" onPress={() => setPage('manage')} />
         <MenuRow ic="🕒" bg="#fff0d6" title="Business Hours" sub="Set open hours and holidays" onPress={() => setPage('hours')} />
@@ -7498,7 +7521,7 @@ function SellerMore({ shop, setShop, lang, onLang, onLogout, os, products, reloa
         <MenuRow ic="💳" bg="#e6e8ff" title="Payment Account" sub="Manage UPI ID and payment QR code" onPress={() => { setPmsg(''); setPayOpen(true); }} last />
       </View>
 
-      <Text style={[s.h, { marginHorizontal: 14, marginTop: 14, marginBottom: 0 }]}>Products & Sales</Text>
+      <Text style={[s.h, { color: '#F3F7FF', marginHorizontal: 14, marginTop: 16, marginBottom: 8, fontSize: 18 }]}>Products & Sales</Text>
       <View style={[s.card, { padding: 0, overflow: 'hidden' }]}>
         <MenuRow ic="🗂️" bg="#ece4fb" title="Categories" sub="Manage your product categories" onPress={() => setPage('cats')} />
         <MenuRow ic="📦" bg="#d9f6ff" title="Inventory" sub="Track stock and manage inventory" onPress={() => setPage('inventory')} />
@@ -7508,7 +7531,7 @@ function SellerMore({ shop, setShop, lang, onLang, onLogout, os, products, reloa
         <MenuRow ic="⭐" bg="#fff3c4" title="Customers Reviews" sub="View customer ratings and feedback" onPress={() => setPage('reviews')} last />
       </View>
 
-      <Text style={[s.h, { marginHorizontal: 14, marginTop: 14, marginBottom: 8 }]}>Support & Account</Text>
+      <Text style={[s.h, { color: '#F3F7FF', marginHorizontal: 14, marginTop: 16, marginBottom: 8, fontSize: 18 }]}>Support & Account</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between',
         paddingHorizontal: 14 }}>
         <ProfTile ic="🔔" bg="#fde4ea" title="Notification" sub="New orders & stock alerts" badge={newCount > 0 ? newCount : null}
