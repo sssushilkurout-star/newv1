@@ -3774,12 +3774,23 @@ function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setPro
     let orderLoc = loc;
     try {
       if (dtype === 'delivery') {
-        orderLoc = await detectArea();
+        // A buyer may already have selected and saved a valid GPS location.
+        // Do not block checkout just because a second live GPS reading times out
+        // (indoors, weak GPS signal, or temporary location-provider failure).
+        // Prefer a fresh reading, but safely fall back to the previously selected
+        // coordinates that were already used to calculate the displayed fee.
+        try {
+          orderLoc = await detectArea();
+        } catch (gpsError) {
+          if (!hasValidGps(loc)) throw gpsError;
+          orderLoc = loc;
+          if (__DEV__) console.log('NEARKART CHECKOUT: fresh GPS unavailable; using previously selected buyer location.', gpsError);
+        }
         const freshFee = deliveryFeeForLocation(cart.shop, deliveryFees, address + '\nPIN Code: ' + pincode, orderLoc);
-        if (!Number.isFinite(freshFee)) throw new Error('Unable to calculate the delivery charge using the latest GPS location.');
+        if (!Number.isFinite(freshFee)) throw new Error('Unable to calculate the delivery charge using the selected delivery location.');
         if (Math.abs(freshFee - deliveryFee) > 0.005) {
           if (onLocFresh) onLocFresh(orderLoc);
-          setMsg('Based on your latest GPS location, the delivery charge is ' + money(freshFee) + '. Please tap Place Order again.');
+          setMsg('Your location has been refreshed. The delivery charge is now ' + money(freshFee) + '. Please tap Place Order again.');
           lock.current = false; setBusy(false); return;
         }
       }
