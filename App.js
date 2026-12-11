@@ -5401,7 +5401,11 @@ function SellerDeliveryPartners({ shop, onBack }) {
     } catch (e) { setMsg(errMsg(e)); }
     finally { setLoading(false); }
   };
-  useEffect(() => { load(); }, [shop.id, search]);
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, 12000);
+    return () => clearInterval(timer);
+  }, [shop.id, search]);
   const createInvite = async () => {
     if (!inviteName.trim() || !invitePhone.trim() || !inviteEmail.trim()) { setMsg('Enter partner name, phone number and email.'); return; }
     setBusy('invite'); setMsg(''); setInviteCodeInfo(null);
@@ -5527,6 +5531,7 @@ function SellerDeliveryPartners({ shop, onBack }) {
                   <Text style={s.shopN}>{r.name || 'Delivery Partner'}</Text>
                   <Text style={s.sub}>{r.rider_code} · {r.vehicle_type || 'Vehicle not added'}</Text>
                   <Text style={s.sub}>{r.completed_deliveries || 0} completed · {r.cancelled_deliveries || 0} cancelled</Text>
+                  <Text style={s.sub}>{r.location_fresh ? 'GPS fresh' : 'GPS stale / unavailable'} · {r.last_location_at ? 'Last GPS: ' + when(r.last_location_at) : 'No GPS timestamp'} · Active jobs {r.active_deliveries || 0}/2</Text>
                   <Text style={s.sub}>{Number(r.rating_count || 0) > 0 ? '★ ' + Number(r.rating || 0).toFixed(1) + ' (' + r.rating_count + ' ratings)' : 'No buyer ratings yet'}</Text>
                 </View>
                 <Tag t={r.online_status ? 'Online' : 'Offline'} kind={r.online_status ? 'g' : 'y'} />
@@ -5561,8 +5566,17 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
       const x = Array.isArray(a) ? a[0] : a;
       setInfo(x || { assigned: false });
       if (canRequest) {
-        const b = await rpc('seller_find_nearby_riders', { p_order_id: order.id, p_radius_km: null });
-        setPartners(Array.isArray(b) ? b : (b?.data || []));
+        const b = await rpc('seller_find_route_eligible_riders', { p_order_id: order.id });
+        const payload = Array.isArray(b) ? b[0] : b;
+        const eligible = Array.isArray(payload?.riders) ? payload.riders : [];
+        setPartners(eligible.map(r => ({
+          ...r,
+          rider_name: r.name || 'NearKart Rider',
+          distance_km: Number(r.distance_to_pickup_m || 0) / 1000,
+          verified_by_shop: r.is_shop_rider ? shop.name : 'NearKart verified network',
+          active_deliveries: Number(r.active_load || 0),
+          online_status: r.online_status === true,
+        })));
       } else {
         setPartners([]);
       }
@@ -5592,7 +5606,7 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
         (profile?.name || rider.rider_name) + ' · ' + (profile?.rider_code || 'NearKart Rider'),
         'Rating: ' + Number(profile?.rating || rider.rating || 0).toFixed(1) + ' (' + Number(profile?.rating_count || rider.rating_count || 0) + ' reviews)',
         'Verified by: ' + (verifiedShops.join(', ') || 'Shop verification'),
-        'Distance from pickup: ' + Number(rider.distance_km || 0).toFixed(2) + ' km',
+        'Distance from pickup: ' + (Number(rider.distance_to_pickup_m || 0) < 1000 ? Math.round(Number(rider.distance_to_pickup_m || 0)) + ' m' : (Number(rider.distance_to_pickup_m || 0) / 1000).toFixed(2) + ' km'),
         reviews ? 'Recent reviews:\n' + reviews : 'No written reviews yet'
       ].join('\n');
       Alert.alert('Rider details', details, [
@@ -5600,8 +5614,8 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
         { text: 'Manually assign rider', onPress: async () => {
           setBusy(true); setMsg('');
           try {
-            await rpc('seller_assign_delivery_partner', { p_order_id: order.id, p_rider_id: rider.rider_id });
-            setMsg('Rider manually assigned successfully.');
+            await rpc('seller_request_delivery_partner', { p_order_id: order.id, p_rider_id: rider.rider_id });
+            setMsg('Delivery request sent to rider. Waiting for rider acceptance.');
             await refresh();
           } catch (e) { setMsg(errMsg(e)); }
           finally { setBusy(false); }
@@ -5665,8 +5679,9 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
           <View style={s.rowB}>
             <View style={{ flex: 1 }}>
               <Text style={s.shopN}>{r.rider_name || 'NearKart Rider'}</Text>
-              <Text style={s.sub}>{Number(r.distance_km || 0).toFixed(2)} km from pickup · Verified by {r.verified_by_shop || 'NearKart shop'}</Text>
-              <Text style={s.sub}>★ {Number(r.rating || 0).toFixed(1)} ({r.rating_count || 0} reviews) · {r.total_deliveries || 0} completed · Active jobs {r.active_deliveries || 0}/2</Text>
+              <Text style={s.sub}>{Number(r.distance_to_pickup_m || 0) < 1000 ? Math.round(Number(r.distance_to_pickup_m || 0)) + ' m' : (Number(r.distance_to_pickup_m || 0) / 1000).toFixed(2) + ' km'} from pickup · Verified by {r.verified_by_shop || 'NearKart verified network'}</Text>
+              <Text style={s.sub}>★ {Number(r.rating || 0).toFixed(1)} ({r.rating_count || 0} reviews) · {r.total_deliveries || 0} completed · Active jobs {r.active_load || 0}/2</Text>
+              <Text style={s.sub}>{r.match_reason || (r.route_match ? 'Along current delivery route' : 'Free rider nearby')}</Text>
             </View>
             <Tag t="Online · Available" kind="g" />
           </View>
