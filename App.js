@@ -5597,11 +5597,11 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
       ].join('\n');
       Alert.alert('Rider details', details, [
         { text: 'Close', style: 'cancel' },
-        { text: 'Send request', onPress: async () => {
+        { text: 'Manually assign rider', onPress: async () => {
           setBusy(true); setMsg('');
           try {
-            await rpc('seller_request_delivery_partner', { p_order_id: order.id, p_rider_id: rider.rider_id });
-            setMsg('Delivery request sent. Rider has 2 minutes to respond.');
+            await rpc('seller_assign_delivery_partner', { p_order_id: order.id, p_rider_id: rider.rider_id });
+            setMsg('Rider manually assigned successfully.');
             await refresh();
           } catch (e) { setMsg(errMsg(e)); }
           finally { setBusy(false); }
@@ -5636,8 +5636,27 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
           <Text style={s.shopN}>Request sent to {info.pending_request.rider_name}</Text>
           <Text style={s.sub}>{info.pending_request.rider_phone || 'Phone not available'} · Waiting for rider response</Text>
           <Tag t="Awaiting rider approval" kind="y" />
-          <Text style={s.sub}>If the rider rejects or does not respond within 2 minutes, the next available rider can be requested.</Text>
+          <Text style={s.sub}>If the rider rejects or does not respond within 2 minutes, the next nearest available rider is requested automatically.</Text>
         </View>
+      )}
+      {!info?.assigned && !info?.pending_request && canRequest && (
+        <TouchableOpacity
+          disabled={busy}
+          onPress={async () => {
+            setBusy(true); setMsg('');
+            try {
+              const result = await rpc('seller_start_auto_delivery_assignment', { p_order_id: order.id, p_radius_km: null });
+              if (result?.status === 'request_sent') setMsg('Request sent to the nearest rider. They have 2 minutes to accept; the next rider will be contacted automatically.');
+              else if (result?.status === 'waiting_for_available_rider') setMsg('Searching for an available verified rider. The system will keep checking automatically.');
+              else setMsg('Auto-assignment started: ' + (result?.status || 'searching'));
+              await refresh();
+            } catch (e) { setMsg(errMsg(e)); }
+            finally { setBusy(false); }
+          }}
+          style={{ backgroundColor: '#1457c5', paddingVertical: 12, paddingHorizontal: 14, borderRadius: 10, marginTop: 8, marginBottom: 8, opacity: busy ? 0.6 : 1 }}
+        >
+          <Text style={{ color: '#fff', fontWeight: '700', textAlign: 'center' }}>{busy ? 'Finding nearest rider...' : '⚡ Auto-assign nearest rider'}</Text>
+        </TouchableOpacity>
       )}
       {!info?.assigned && !info?.pending_request && <Text style={s.sub}>Nearby verified riders from any shop. Tap a rider to read reviews and see which shop verified them.</Text>}
       {!!msg && <Msg t={msg} />}
