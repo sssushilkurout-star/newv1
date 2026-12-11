@@ -5517,20 +5517,31 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
     try {
       const [a,b] = await Promise.all([
         rpc('seller_get_order_delivery_info', { p_order_id: order.id }),
-        rpc('seller_get_delivery_partners', { p_shop_id: shop.id, p_search: null })
+        rpc('seller_find_route_eligible_riders', { p_order_id: order.id })
       ]);
       const x = Array.isArray(a) ? a[0] : a;
       const y = Array.isArray(b) ? b[0] : b;
       setInfo(x || { assigned: false });
-      setPartners((y?.partners || []).filter(r => r.status === 'approved' && r.online_status && r.verification_status === 'verified'));
+      setPartners(y?.riders || []);
+      if (x?.pending_request && new Date(x.pending_request.expires_at).getTime() <= Date.now()) {
+        setMsg('Rider response time expired. You can now choose another rider.');
+      }
     } catch (e) { setMsg(errMsg(e)); }
   };
-  useEffect(() => { refresh(); }, [order.id, shop.id]);
-  const assign = (rider) => Alert.alert('Assign delivery partner?', rider.name + ' · ' + rider.rider_code, [
+  useEffect(() => {
+    refresh();
+    const timer = setInterval(refresh, 12000);
+    return () => clearInterval(timer);
+  }, [order.id, shop.id]);
+  const assign = (rider) => Alert.alert('Send delivery request?', rider.name + ' · ' + rider.rider_code + '\n' + (rider.phone || 'Phone not available'), [
     { text: 'Cancel', style: 'cancel' },
-    { text: 'Assign', onPress: async () => {
+    { text: 'Send request', onPress: async () => {
       setBusy(true); setMsg('');
-      try { await rpc('seller_assign_delivery_partner', { p_order_id: order.id, p_rider_id: rider.rider_id }); setMsg('✅ Rider assigned. Buyer delivery OTP was generated when the seller approved the order.'); await refresh(); load(); }
+      try {
+        await rpc('seller_request_delivery_partner', { p_order_id: order.id, p_rider_id: rider.rider_id });
+        setMsg('Delivery request sent. Waiting for rider approval (90 seconds).');
+        await refresh();
+      }
       catch (e) { setMsg(errMsg(e)); }
       finally { setBusy(false); }
     }}
@@ -5538,33 +5549,41 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
   if (order.pickup || !['accepted','preparing'].includes(order.status)) return null;
   return (
     <View style={s.card}>
-      <Text style={s.h}>🛵 Delivery Partner Assignment</Text>
+      <Text style={s.h}>🛵 Smart Nearby Rider Assignment</Text>
       {!!info?.assigned && info.rider && (
         <View style={{ paddingVertical: 8 }}>
           <Text style={s.shopN}>{info.rider.name} · {info.rider.rider_code}</Text>
-          <Text style={s.sub}>{info.rider.total_deliveries || 0} completed deliveries · {Number(info.rider.rating_count || 0) ? '★ ' + Number(info.rider.rating || 0).toFixed(1) : 'No ratings yet'}</Text>
-          <Tag t="Assigned to this order" kind="g" />
+          <Text style={s.sub}>{info.rider.phone || 'Phone not available'} · {info.rider.total_deliveries || 0} completed deliveries</Text>
+          <Tag t="Rider accepted · Assigned" kind="g" />
         </View>
       )}
-      {!info?.assigned && <Text style={s.sub}>Select an online rider approved by your shop.</Text>}
+      {!info?.assigned && info?.pending_request && (
+        <View style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: LINE }}>
+          <Text style={s.shopN}>Request sent to {info.pending_request.rider_name}</Text>
+          <Text style={s.sub}>{info.pending_request.rider_phone || 'Phone not available'} · Waiting for rider response</Text>
+          <Tag t="Awaiting rider approval" kind="y" />
+          <Text style={s.sub}>If the rider rejects or does not respond within 90 seconds, choose another rider.</Text>
+        </View>
+      )}
+      {!info?.assigned && !info?.pending_request && <Text style={s.sub}>Nearby and route-matching verified riders. A rider can accept deliveries from different shops.</Text>}
       {!!msg && <Msg t={msg} />}
-      {!info?.assigned && partners.map(r => (
+      {!info?.assigned && !info?.pending_request && partners.map(r => (
         <TouchableOpacity key={r.rider_id} onPress={() => assign(r)} disabled={busy} style={{ borderTopWidth: 1, borderTopColor: LINE, paddingVertical: 10 }}>
           <View style={s.rowB}>
             <View style={{ flex: 1 }}>
               <Text style={s.shopN}>{r.name} · {r.rider_code}</Text>
-              <Text style={s.sub}>{r.total_deliveries || 0} completed · {Number(r.rating_count || 0) ? '★ ' + Number(r.rating || 0).toFixed(1) : 'No ratings yet'}</Text>
+              <Text style={s.sub}>{r.phone || 'Phone not available'} · {r.total_deliveries || 0} completed · Active jobs {r.active_load || 0}/2</Text>
+              <Text style={s.sub}>{r.match_reason} · {r.distance_to_pickup_m < 1000 ? Math.round(r.distance_to_pickup_m)+' m' : (r.distance_to_pickup_m/1000).toFixed(1)+' km'} from pickup</Text>
             </View>
-            <Tag t="Online" kind="g" />
+            <Tag t={r.route_match ? 'On route' : 'Nearby'} kind="g" />
           </View>
-          <Text style={[s.link, { marginTop: 5 }]}>{busy ? 'Assigning...' : 'Tap to assign rider'}</Text>
+          <Text style={[s.link, { marginTop: 5 }]}>{busy ? 'Sending request...' : 'Send delivery request'}</Text>
         </TouchableOpacity>
       ))}
-      {!info?.assigned && partners.length === 0 && <Text style={s.sub}>No approved online riders available right now.</Text>}
+      {!info?.assigned && !info?.pending_request && partners.length === 0 && <Text style={s.sub}>No verified online rider found nearby or along an active delivery route. Try again shortly.</Text>}
     </View>
   );
 }
-
 function OrderDetails({ o, onBack, load, shop }) {
   const [err, setErr] = useState('');
   const [all, setAll] = useState(false);
