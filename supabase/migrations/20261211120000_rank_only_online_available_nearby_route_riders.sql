@@ -124,7 +124,8 @@ begin
       and dp.last_location_at>=now()-interval '3 minutes'
       and loads.active_load<2
       and (
-        (loads.active_load=0 and dist.distance_m<=5000)
+        shoplink.is_shop_rider
+        or (loads.active_load=0 and dist.distance_m<=5000)
         or (loads.active_load=1 and routefit.route_match)
       )
       and not exists(
