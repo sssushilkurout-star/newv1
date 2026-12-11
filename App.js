@@ -130,16 +130,16 @@ function invoiceHtml(o, shopLabel) {
 }
 async function printOrderInvoice(o, shopLabel) {
   try { await Print.printAsync({ html: invoiceHtml(o, shopLabel) }); }
-  catch (e) { Alert.alert('Invoice', 'PDF print nahi ho paaya: ' + (e && e.message ? e.message : 'Please try again.')); }
+  catch (e) { Alert.alert('Invoice', 'Unable to print the PDF: ' + (e && e.message ? e.message : 'Please try again.')); }
 }
 async function shareOrderInvoice(o, shopLabel) {
   try {
     const file = await Print.printToFileAsync({ html: invoiceHtml(o, shopLabel) });
-    if (!file || !file.uri) throw new Error('PDF file create nahi hui.');
+    if (!file || !file.uri) throw new Error('Unable to create the PDF file.');
     const available = await Sharing.isAvailableAsync();
     if (!available) throw new Error('PDF sharing is not available on this device.');
     await Sharing.shareAsync(file.uri, { mimeType: 'application/pdf', dialogTitle: 'Share NearKart invoice' });
-  } catch (e) { Alert.alert('Invoice', 'PDF share nahi ho paaya: ' + (e && e.message ? e.message : 'Please try again.')); }
+  } catch (e) { Alert.alert('Invoice', 'Unable to share the PDF: ' + (e && e.message ? e.message : 'Please try again.')); }
 }
 
 // ======================================================================
@@ -404,10 +404,10 @@ async function detectArea(opt) {
 
   const pos = await getBestPosition(15000, 30);
   const accuracy = Number(pos.coords.accuracy);
-  if (!Number.isFinite(accuracy)) throw new Error('GPS accuracy nahi mili. Dobara try karo.');
-  if (pos.mocked === true) throw new Error('Mock/fake location allowed nahi hai.');
+  if (!Number.isFinite(accuracy)) throw new Error('GPS accuracy could not be detected. Please try again.');
+  if (pos.mocked === true) throw new Error('Mock or fake locations are not allowed.');
   if (accuracy > maxAccuracy) {
-    throw new Error('GPS accuracy abhi ' + Math.round(accuracy) + ' m hai. Khule me jaakar dobara try karo.');
+    throw new Error('Current GPS accuracy is ' + Math.round(accuracy) + ' m. Move to an open area and try again.');
   }
 
   const lat = pos.coords.latitude;
@@ -531,7 +531,7 @@ function choosePhoto(opt) {
   return new Promise((resolve, reject) => {
     Alert.alert(
       'Choose Photo',
-      'Camera se photo lo ya Gallery se upload karo.',
+      'Take a photo with your camera or upload one from your gallery.',
       [
         {
           text: 'Camera',
@@ -610,7 +610,7 @@ async function pickAdPhoto() {
       if (out && out.uri && out.base64 && bytes > 0 && bytes <= 500 * 1024) return { uri: out.uri, bytes, dataUri: 'data:image/jpeg;base64,' + out.base64 };
     }
   }
-  throw new Error('Photo ko 500 KB ke andar compress nahi kar paye. Dusri photo try karo.');
+  throw new Error('The photo could not be compressed below 500 KB. Please try another photo.');
 }
 
 
@@ -619,7 +619,7 @@ async function pickAdPhoto() {
 // [English, Hindi, Odia]   {0} {1} = any text, {n} = number
 // ======================================================================
 let LANG = 'en';
-const LANGS = [['en', 'English'], ['hi', 'हिन्दी'], ['or', 'ଓଡ଼ିଆ']];
+const LANGS = [['en', 'English'], ['or', 'ଓଡ଼ିଆ']];
 const D = [
   ['Home', 'होम', 'ହୋମ୍'],
   ['Categories', 'श्रेणियाँ', 'ବର୍ଗ'],
@@ -976,7 +976,7 @@ const D = [
 
 ];
 const TR = { en: {}, hi: {}, or: {} };
-D.forEach(([e, h, o]) => { TR.hi[e] = h; TR.or[e] = o; });
+D.forEach(([e, h, o]) => { TR.hi[e] = e; TR.or[e] = o; });
 const TPL = {};
 function tpls(l) {
   if (TPL[l]) return TPL[l];
@@ -1970,7 +1970,7 @@ function PhotoPicker({ url, name, size = 90, round, onPick, onRemove, label, bus
       </TouchableOpacity>
       <View style={{ flex: 1 }}>
         <Btn small kind="o" t={busy ? 'Please wait...' : url ? 'Change photo' : (label || 'Upload photo')} onPress={onPick} disabled={busy} />
-        {!!url && !!onRemove && <Btn small kind="r" t="Delete Photo" onPress={() => Alert.alert('Delete photo?', 'Photo URL save ke baad hi Storage cleanup hoga. Shared photo safe rahegi.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete Photo', style: 'destructive', onPress: onRemove }])} style={{ marginTop: 6 }} />}
+        {!!url && !!onRemove && <Btn small kind="r" t="Delete Photo" onPress={() => Alert.alert('Delete photo?', 'Storage cleanup will run after the photo URL is saved. Shared photos will remain safe.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete Photo', style: 'destructive', onPress: onRemove }])} style={{ marginTop: 6 }} />}
       </View>
     </View>
   );
@@ -2355,7 +2355,7 @@ function FirstLoginTrustModal({ lang, onContinue }) {
       button: 'କିଣାକିଣି ଆରମ୍ଭ କରନ୍ତୁ',
     },
   };
-  const x = copy[lang] || copy.en;
+  const x = lang === 'hi' ? copy.en : (copy[lang] || copy.en);
   const animatedRow = (v) => ({ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] });
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onContinue}>
@@ -3239,7 +3239,7 @@ function BuyerEventPackages({ shop, onAdd }) {
  useEffect(()=>{let live=true;rpc('get_shop_event_packages',{p_shop_id:shop.id}).then(r=>{if(live)setRows(Array.isArray(r)?r:[]);}).catch(e=>{if(live)setErr(errMsg(e));}).finally(()=>{if(live)setLoading(false);});return()=>{live=false;};},[shop.id]);
  const selected=p=>(p.items||[]).map(x=>{const v=choices[p.id]&&choices[p.id][x.product_id];return {...x,selected:x.compulsory||!v||v.selected!==false,qty:v&&v.qty?Number(v.qty):Number(x.qty||1)};});
  const change=(p,x,patch)=>setChoices(old=>({...old,[p.id]:{...(old[p.id]||{}),[x.product_id]:{selected:x.selected,qty:x.qty,...patch}}}));
- const add=p=>{const chosen=selected(p).filter(x=>x.selected);if(!chosen.length){Alert.alert('Select products','Package se kam se kam ek product select karo.');return;}const unavailable=chosen.find(x=>x.active===false||!Number.isFinite(Number(x.online_qty))||Number(x.online_qty)<=0||Number(x.qty)>Number(x.online_qty));if(unavailable){Alert.alert('Stock not available',Number(unavailable.online_qty)>0?''+unavailable.name+' ka sirf '+unavailable.online_qty+' stock available hai. Quantity kam karo.':unavailable.name+' Out of Stock hai. Is package ko abhi cart mein add nahi kar sakte.');return;}chosen.forEach(x=>{const product={id:x.product_id,name:x.name,category:x.category,image_url:x.image_url,price:Number(x.price),unit:x.unit,online_qty:Number(x.online_qty),active:x.active};onAdd(shop,product,Number(x.qty));});setExpanded(null);Alert.alert('Added to cart','Selected package products cart mein add ho gaye.');};
+ const add=p=>{const chosen=selected(p).filter(x=>x.selected);if(!chosen.length){Alert.alert('Select products','Please select at least one product from the package.');return;}const unavailable=chosen.find(x=>x.active===false||!Number.isFinite(Number(x.online_qty))||Number(x.online_qty)<=0||Number(x.qty)>Number(x.online_qty));if(unavailable){Alert.alert('Stock not available',Number(unavailable.online_qty)>0?''+unavailable.name+' has only '+unavailable.online_qty+' in stock. Please reduce the quantity.':unavailable.name+' is out of stock and cannot be added to the cart right now.');return;}chosen.forEach(x=>{const product={id:x.product_id,name:x.name,category:x.category,image_url:x.image_url,price:Number(x.price),unit:x.unit,online_qty:Number(x.online_qty),active:x.active};onAdd(shop,product,Number(x.qty));});setExpanded(null);Alert.alert('Added to cart','Selected package products have been added to your cart.');};
  return <View style={s.card}><Text style={s.h}>🎉 Event Packages</Text><Text style={s.sub}>Optional bundles for weddings, birthdays, puja and other occasions.</Text>
   {loading&&<SkeletonRows count={2} compact/>}<Msg t={err}/>
   {!loading&&rows.length===0&&!err&&<Text style={s.empty}>No event packages available in this shop yet.</Text>}
@@ -3721,13 +3721,13 @@ function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setPro
   const gpsDistanceKm = dtype === 'delivery' ? shopDistanceKm(cart.shop, loc) : 0;
   let feeState = 'ok', deliveryFee = 0, feeNote = '', feeBad = '';
   if (dtype === 'pickup') feeState = 'pickup';
-  else if (!Number.isFinite(gpsDistanceKm) || gpsDistanceKm < 0) { feeState = 'error'; feeBad = 'Buyer aur shop dono ki GPS location zaroori hai. Current location select karein.'; }
+  else if (!Number.isFinite(gpsDistanceKm) || gpsDistanceKm < 0) { feeState = 'error'; feeBad = 'GPS location is required for both the buyer and the shop. Please select the current location.'; }
   else if (!cart.shop || cart.shop.delivery_enabled === false) { feeState = 'error'; feeBad = 'This shop is not accepting home delivery. Choose Pickup.'; }
-  else if (feesLoading || feesFor !== shopId) { feeState = 'loading'; feeBad = 'Seller delivery charges load ho rahe hain.'; }
-  else if (feesError) { feeState = 'error'; feeBad = 'Seller delivery charges load nahi ho paaye. Retry karein.'; }
+  else if (feesLoading || feesFor !== shopId) { feeState = 'loading'; feeBad = 'Loading seller delivery charges.'; }
+  else if (feesError) { feeState = 'error'; feeBad = 'Unable to load seller delivery charges. Please try again.'; }
   else {
     deliveryFee = deliveryFeeForLocation(cart.shop, deliveryFees, addressForFee, loc);
-    if (!Number.isFinite(deliveryFee)) { feeState = 'error'; feeBad = 'Delivery fee calculate nahi ho paayi.'; }
+    if (!Number.isFinite(deliveryFee)) { feeState = 'error'; feeBad = 'Unable to calculate the delivery fee.'; }
     else feeNote = gpsDistanceKm.toFixed(2) + ' km GPS distance';
   }
   const feeUnknown = false;
@@ -3754,7 +3754,7 @@ function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setPro
       setMsg(dtype === 'delivery' ? 'Enter name, 10-digit phone, full address and 6-digit PIN Code' : 'Enter your name and 10-digit phone'); return;
     }
     if (dtype === 'delivery' && (!cart.shop || cart.shop.delivery_enabled === false || !hasValidGps(loc))) {
-      setMsg('Shop aur buyer dono ki GPS location zaroori hai. Current location select karein ya Pickup choose karein.');
+      setMsg('GPS location is required for both the shop and the buyer. Select the current location or choose Pickup.');
       return;
     }
     if (pay === 'upi') {
@@ -3776,10 +3776,10 @@ function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setPro
       if (dtype === 'delivery') {
         orderLoc = await detectArea();
         const freshFee = deliveryFeeForLocation(cart.shop, deliveryFees, address + '\nPIN Code: ' + pincode, orderLoc);
-        if (!Number.isFinite(freshFee)) throw new Error('Fresh GPS se delivery charge calculate nahi ho paaya.');
+        if (!Number.isFinite(freshFee)) throw new Error('Unable to calculate the delivery charge using the latest GPS location.');
         if (Math.abs(freshFee - deliveryFee) > 0.005) {
           if (onLocFresh) onLocFresh(orderLoc);
-          setMsg('Fresh GPS ke hisaab se delivery charge ' + money(freshFee) + ' hai. Dobara Place order dabayein.');
+          setMsg('Based on your latest GPS location, the delivery charge is ' + money(freshFee) + '. Please tap Place Order again.');
           lock.current = false; setBusy(false); return;
         }
       }
@@ -3957,7 +3957,7 @@ function CartScreen({ cart, setCart, session, needLogin, onDone, profile, setPro
           <Text style={s.h}>Total payable</Text>
           <Text style={s.h}>{money(orderTotal)}</Text>
         </View>
-        {dtype === 'delivery' && !!deliverySlot && <Text style={[s.sub,{marginTop:6}]}>Seller ka configured area/time charge + 5 km ke baad har extra km par ₹10. Distance GPS coordinates se calculate hota hai.</Text>}
+        {dtype === 'delivery' && !!deliverySlot && <Text style={[s.sub,{marginTop:6}]}>The seller's configured area/time charge applies, plus ₹10 for each kilometre beyond 5 km. Distance is calculated using GPS coordinates.</Text>}
         {feeUnknown && <Text style={[s.sub, { marginTop: 6 }]}>Any delivery charge of this shop is added when the order is placed. The final amount is confirmed on the order.</Text>}
         {feeState === 'loading' && <SkeletonRows count={1} compact />}
         {feeState === 'address' && <Text style={[s.sub, { marginTop: 6 }]}>This shop charges delivery by area. Enter your full address below to see the delivery charge.</Text>}
@@ -5193,16 +5193,16 @@ function SellerDash({ shop, setShop, os, products, goTab, openOrder, reloadP, or
   const pickOfferPhoto = async () => {
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) { setMsg('Gallery permission allow karo.'); return; }
+      if (!permission.granted) { setMsg('Please allow gallery access.'); return; }
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [16, 9], quality: 0.72, base64: true });
       if (result.canceled || !result.assets?.[0]) return;
       const asset = result.assets[0];
-      if (!asset.base64) { setMsg('Photo read nahi hui. Dobara select karo.'); return; }
+      if (!asset.base64) { setMsg('Unable to read the photo. Please select it again.'); return; }
       setOfferPhoto({ uri: asset.uri, dataUri: 'data:image/jpeg;base64,' + asset.base64 });
-    } catch (e) { setMsg('Photo select nahi hui: ' + errMsg(e)); }
+    } catch (e) { setMsg('Unable to select the photo: ' + errMsg(e)); }
   };
   const publishAd = async () => {
-    if (!offer.trim()) { setMsg('Offer text enter karo.'); return; }
+    if (!offer.trim()) { setMsg('Please enter the offer text.'); return; }
     setAdBusy(true);
     try {
       await publishShopAdvertisement(shop, setShop, offer, offerEndDate, offerPhoto);
@@ -5926,7 +5926,7 @@ offerUntil: p && p.offer_expires_at ? String(p.offer_expires_at).slice(0, 10) : 
     const oq = useVariants ? 0 : parseFloat(f.oq), sq = useVariants ? 0 : (parseFloat(f.sq) || 0);
     const op = f.op ? Number(f.op) : 0;
     if (useVariants && (!variantRows.length || variantRows.some(v => !String(v.variant_label || '').trim() || !(Number(v.price) > 0) || !Number.isFinite(Number(v.online_qty)) || Number(v.online_qty) < 0))) {
-      setMsg('Har variant ka name, valid price aur stock enter karo.'); return;
+      setMsg('Please enter a name, valid price, and stock for every variant.'); return;
     }
     const manualDiscount = !useVariants && f.discount ? Number(f.discount) : 0;
     const discount = manualDiscount > 0 ? manualDiscount : (op > price && price > 0 ? Math.round((op - price) / op * 100) : 0);
@@ -6151,10 +6151,10 @@ function BulkProductForm({ shop, items, onClose, onDone }) {
   const saveAll = async () => {
     if (busy) return;
     for (const x of rows) {
-      if (!x.name || !(Number(x.price) > 0 && Number.isFinite(Number(x.price))) && !x.useVariants) { setMsg('Har product ka valid price enter karo.'); return; }
-      if (!categories.includes(normalizeCategoryName(x.category))) { setMsg('Har product ke liye valid shop category select karo.'); return; }
-      if (!x.useVariants && (!Number.isFinite(Number(x.online_qty)) || Number(x.online_qty) < 0 || !Number.isFinite(Number(x.shop_qty)) || Number(x.shop_qty) < 0)) { setMsg('Stock zero ya usse zyada hona chahiye.'); return; }
-      if (x.useVariants && (!x.variants.length || x.variants.some(v => !String(v.variant_label || '').trim() || !(Number(v.price) > 0) || !Number.isFinite(Number(v.online_qty)) || Number(v.online_qty) < 0 || !Number.isFinite(Number(v.shop_qty)) || Number(v.shop_qty) < 0))) { setMsg(x.name + ': har variant ka name, price aur stock sahi bharo.'); return; }
+      if (!x.name || !(Number(x.price) > 0 && Number.isFinite(Number(x.price))) && !x.useVariants) { setMsg('Please enter a valid price for every product.'); return; }
+      if (!categories.includes(normalizeCategoryName(x.category))) { setMsg('Please select a valid shop category for every product.'); return; }
+      if (!x.useVariants && (!Number.isFinite(Number(x.online_qty)) || Number(x.online_qty) < 0 || !Number.isFinite(Number(x.shop_qty)) || Number(x.shop_qty) < 0)) { setMsg('Stock must be zero or greater.'); return; }
+      if (x.useVariants && (!x.variants.length || x.variants.some(v => !String(v.variant_label || '').trim() || !(Number(v.price) > 0) || !Number.isFinite(Number(v.online_qty)) || Number(v.online_qty) < 0 || !Number.isFinite(Number(v.shop_qty)) || Number(v.shop_qty) < 0))) { setMsg(x.name + ': Please enter a valid name, price, and stock for every variant.'); return; }
     }
     setBusy(true); setMsg('');
     let savedCount = 0;
@@ -6629,10 +6629,10 @@ function SellerDelivery({ shop, setShop, onBack }) {
     if (busy) return;
     const radius = Number(d.radius);
     if (!Number.isFinite(radius) || radius < 0.5 || radius > 100) {
-      setMsg('Delivery radius 0.5 km se 100 km ke beech hona chahiye.'); return;
+      setMsg('Delivery radius must be between 0.5 km and 100 km.'); return;
     }
     if (d.delivery && (!coords || !Number.isFinite(coords.lat) || !Number.isFinite(coords.lng))) {
-      setMsg('Home delivery enable karne ke liye pehle shop ka GPS location set karo.'); return;
+      setMsg('Set your shop GPS location before enabling home delivery.'); return;
     }
     setBusy(true); setMsg('');
     try {
@@ -6669,7 +6669,7 @@ function SellerDelivery({ shop, setShop, onBack }) {
       </View>
       <View style={s.card}>
         <Text style={s.h}>📍 Shop GPS location</Text>
-        <Text style={s.sub}>Shop par khade hokar GPS set karo. Buyer ka distance isi point se calculate hoga.</Text>
+        <Text style={s.sub}>Stand at your shop and set the GPS location. Buyer distance will be calculated from this point.</Text>
         <Btn kind="o" t={gpsBusy ? 'Getting GPS...' : coords ? '📍 Update shop GPS location' : '📍 Set shop GPS location'} onPress={detectShop} disabled={gpsBusy} />
         <Text style={[s.sub, { marginTop: 8 }]}>{coords ? 'Location saved in this form: ' + coords.lat.toFixed(5) + ', ' + coords.lng.toFixed(5) : 'Shop GPS location not set yet.'}</Text>
       </View>
@@ -6771,13 +6771,13 @@ function SellerDeals({ shop, setShop, onBack }) {
   };
   useEffect(() => { loadOffers(); }, [shop.id]);
   const save = async () => {
-    if (!offer.trim()) { setMsg('Offer title enter karo.'); return; }
-    if (!offerEndDate || !/^\d{4}-\d{2}-\d{2}$/.test(offerEndDate)) { setMsg('Valid end date YYYY-MM-DD enter karo.'); return; }
+    if (!offer.trim()) { setMsg('Please enter an offer title.'); return; }
+    if (!offerEndDate || !/^\d{4}-\d{2}-\d{2}$/.test(offerEndDate)) { setMsg('Please enter a valid end date in YYYY-MM-DD format.'); return; }
     setBusy(true); setMsg('');
     try {
       await api('/rest/v1/offers', { method: 'POST', body: { shop_id: shop.id, title: offer.trim(), description: offer.trim(), end_at: new Date(offerEndDate + 'T23:59:59').toISOString(), is_active: true, approval_status: 'pending' }});
       setOffer(''); setOfferEndDate(''); await loadOffers();
-      setMsg('✅ Offer submitted. Admin approval ke baad buyers ko dikhega.');
+      setMsg('✅ Offer submitted. It will be visible to buyers after admin approval.');
     } catch (e) { setMsg(errMsg(e)); } finally { setBusy(false); }
   };
   const deactivate = async (id) => {
@@ -7112,7 +7112,7 @@ function SellerEventPackages({ shop, products, onBack }) {
  const update=(pid,patch)=>setItems(old=>old.map(x=>x.product_id===pid?{...x,...patch}:x));
  const chosen=items.map(x=>({...x,product:products.find(p=>p.id===x.product_id)})).filter(x=>x.product);
  const total=chosen.reduce((n,x)=>n+Number(x.product.price||0)*Number(x.qty||0),0);
- const save=async()=>{if(!title.trim()||!items.length){setMsg('Package name aur kam se kam ek product zaroori hai.');return;}if(items.some(x=>!/^[0-9]+$/.test(x.qty)||Number(x.qty)<1||Number(x.qty)>999)){setMsg('Quantity 1 se 999 honi chahiye.');return;}if(mode==='fixed'&&Number(fixed)<=0){setMsg('Valid special price enter karo.');return;}setBusy(true);try{await rpc('seller_save_event_package',{p_shop_id:shop.id,p_package_id:id,p_title:title.trim(),p_description:description.trim()||null,p_pricing_mode:mode,p_fixed_price:mode==='fixed'?Number(fixed):null,p_items:items.map(x=>({product_id:x.product_id,qty:Number(x.qty),compulsory:!!x.compulsory}))});setEditing(false);setMsg('✅ Package saved');await load();}catch(e){setMsg(errMsg(e));}finally{setBusy(false);}};
+ const save=async()=>{if(!title.trim()||!items.length){setMsg('A package name and at least one product are required.');return;}if(items.some(x=>!/^[0-9]+$/.test(x.qty)||Number(x.qty)<1||Number(x.qty)>999)){setMsg('Quantity must be between 1 and 999.');return;}if(mode==='fixed'&&Number(fixed)<=0){setMsg('Please enter a valid special price.');return;}setBusy(true);try{await rpc('seller_save_event_package',{p_shop_id:shop.id,p_package_id:id,p_title:title.trim(),p_description:description.trim()||null,p_pricing_mode:mode,p_fixed_price:mode==='fixed'?Number(fixed):null,p_items:items.map(x=>({product_id:x.product_id,qty:Number(x.qty),compulsory:!!x.compulsory}))});setEditing(false);setMsg('✅ Package saved');await load();}catch(e){setMsg(errMsg(e));}finally{setBusy(false);}};
  const remove=p=>Alert.alert('Delete package?',p.title,[{text:'Cancel',style:'cancel'},{text:'Delete',style:'destructive',onPress:async()=>{try{await rpc('seller_delete_event_package',{p_shop_id:shop.id,p_package_id:p.id});setMsg('✅ Package deleted');await load();}catch(e){setMsg(errMsg(e));}}}]);
  if(editing)return <ScrollView keyboardShouldPersistTaps="handled" style={{flex:1,backgroundColor:BG}}><Head title={id?'Edit Event Package':'Create Event Package'} color={TEAL} sub="Products from your own shop only"/><View style={s.card}>
   <Field label="Package Name" value={title} onChangeText={setTitle} placeholder="Wedding Essentials Package"/>
