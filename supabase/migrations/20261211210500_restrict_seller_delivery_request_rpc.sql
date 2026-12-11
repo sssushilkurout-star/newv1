@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.seller_request_delivery_partner(text,uuid) FROM PUBLIC, anon; GRANT EXECUTE ON FUNCTION public.seller_request_delivery_partner(text,uuid) TO authenticated;
