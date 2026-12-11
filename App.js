@@ -1994,7 +1994,7 @@ function LangScreen({ onPick, current, onClose }) {
       <View style={{ alignItems: 'center' }}><Logo size={34} /></View>
       <RNText
         style={{ color: '#cfdcf7', textAlign: 'center', marginTop: 24, marginBottom: 18, fontSize: 16,
-          lineHeight: 24 }}>Choose your language{'\n'}अपनी भाषा चुनें{'\n'}ଆପଣଙ୍କ ଭାଷା ବାଛନ୍ତୁ</RNText>
+          lineHeight: 24 }}>Choose your language{'\n'}ଆପଣଙ୍କ ଭାଷା ବାଛନ୍ତୁ</RNText>
       {LANGS.map(([k, n]) => (
         <TouchableOpacity key={k} onPress={() => onPick(k)}
           style={{ backgroundColor: current === k ? '#174c70' : '#122b4d', borderWidth: 1, borderColor: current === k ? BLUE : LINE, borderRadius: 16, padding: 18,
