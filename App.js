@@ -5599,7 +5599,7 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
           <Text style={[s.link, { marginTop: 5 }]}>{!r.online_status ? 'Rider is offline' : (busy ? 'Sending request...' : 'Send delivery request')}</Text>
         </TouchableOpacity>
       ))}
-      {!info?.assigned && !info?.pending_request && partners.length === 0 && <Text style={s.sub}>No verified online rider found nearby or along an active delivery route. Try again shortly.</Text>}
+      {!info?.assigned && !info?.pending_request && partners.length === 0 && <Text style={s.sub}>No rider with a fresh GPS location is available. Ask your approved rider to open NearKart Rider, allow Location access, and stay online. The list refreshes automatically.</Text>}
       </>}
     </View>
   );
