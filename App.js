@@ -3308,6 +3308,19 @@ function ShopScreen({ shop, focusId, categoryFilter, cart, onBack, onAdd, onCart
     (!q || matchText((p.name || '') + ' ' + (p.category || ''), q)) &&
     (!lo || p.price >= Number(lo)) && (!hi || p.price <= Number(hi))
   );
+  // Group the already-filtered products for the category sections below.
+  // Keep this derived from the current list so missing shop/category metadata
+  // cannot crash the buyer shop screen.
+  const categoryGroups = list.reduce((groups, product) => {
+    const name = String(normalizeCategoryName(product.category) || 'Other');
+    let group = groups.find((item) => item.name === name);
+    if (!group) {
+      group = { name, products: [] };
+      groups.push(group);
+    }
+    group.products.push(product);
+    return groups;
+  }, []);
   const mine = cart && cart.shops && cart.shops[shop.id] ? cart.shops[shop.id].items : {};
   const cnt = Object.keys(mine).length;
   const tot = Object.values(mine).reduce((t, i) => t + i.p.price * i.qty, 0);
