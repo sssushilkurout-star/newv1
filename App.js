@@ -5561,9 +5561,8 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
       const x = Array.isArray(a) ? a[0] : a;
       setInfo(x || { assigned: false });
       if (canRequest) {
-        const b = await rpc('seller_find_route_eligible_riders', { p_order_id: order.id });
-        const y = Array.isArray(b) ? b[0] : b;
-        setPartners((y?.riders || []).filter(r => r.online_status === true && r.location_fresh === true && Number(r.active_load || 0) < 2));
+        const b = await rpc('seller_find_nearby_riders', { p_order_id: order.id, p_radius_km: null });
+        setPartners(Array.isArray(b) ? b : (b?.data || []));
       } else {
         setPartners([]);
       }
@@ -5582,19 +5581,35 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
     const timer = setInterval(refresh, 12000);
     return () => clearInterval(timer);
   }, [order.id, shop.id, shouldShow, canRequest]);
-  const assign = (rider) => Alert.alert('Send delivery request?', rider.name + ' · ' + rider.rider_code + '\n' + (rider.phone || 'Phone not available'), [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Send request', onPress: async () => {
-      setBusy(true); setMsg('');
-      try {
-        await rpc('seller_request_delivery_partner', { p_order_id: order.id, p_rider_id: rider.rider_id });
-        setMsg('Delivery request sent. Waiting for rider approval (90 seconds).');
-        await refresh();
-      }
-      catch (e) { setMsg(errMsg(e)); }
-      finally { setBusy(false); }
-    }}
-  ]);
+  const assign = async (rider) => {
+    setBusy(true);
+    try {
+      const result = await rpc('seller_get_rider_public_profile', { p_rider_id: rider.rider_id });
+      const profile = Array.isArray(result) ? result[0] : result;
+      const verifiedShops = (profile?.verified_by_shops || []).map(x => x.shop_name).filter(Boolean);
+      const reviews = (profile?.reviews || []).slice(0, 3).map(x => '★' + x.rating + (x.review ? ' · ' + x.review : '')).join('\n');
+      const details = [
+        (profile?.name || rider.rider_name) + ' · ' + (profile?.rider_code || 'NearKart Rider'),
+        'Rating: ' + Number(profile?.rating || rider.rating || 0).toFixed(1) + ' (' + Number(profile?.rating_count || rider.rating_count || 0) + ' reviews)',
+        'Verified by: ' + (verifiedShops.join(', ') || 'Shop verification'),
+        'Distance from pickup: ' + Number(rider.distance_km || 0).toFixed(2) + ' km',
+        reviews ? 'Recent reviews:\n' + reviews : 'No written reviews yet'
+      ].join('\n');
+      Alert.alert('Rider details', details, [
+        { text: 'Close', style: 'cancel' },
+        { text: 'Send request', onPress: async () => {
+          setBusy(true); setMsg('');
+          try {
+            await rpc('seller_request_delivery_partner', { p_order_id: order.id, p_rider_id: rider.rider_id });
+            setMsg('Delivery request sent. Rider has 2 minutes to respond.');
+            await refresh();
+          } catch (e) { setMsg(errMsg(e)); }
+          finally { setBusy(false); }
+        }}
+      ]);
+    } catch (e) { setMsg(errMsg(e)); }
+    finally { setBusy(false); }
+  };
   if (!shouldShow) return null;
   return (
     <View style={s.card}>
@@ -5621,25 +5636,25 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
           <Text style={s.shopN}>Request sent to {info.pending_request.rider_name}</Text>
           <Text style={s.sub}>{info.pending_request.rider_phone || 'Phone not available'} · Waiting for rider response</Text>
           <Tag t="Awaiting rider approval" kind="y" />
-          <Text style={s.sub}>If the rider rejects or does not respond within 90 seconds, choose another rider.</Text>
+          <Text style={s.sub}>If the rider rejects or does not respond within 2 minutes, the next available rider can be requested.</Text>
         </View>
       )}
-      {!info?.assigned && !info?.pending_request && <Text style={s.sub}>Top available riders: nearby free riders and riders already delivering along this shop's route.</Text>}
+      {!info?.assigned && !info?.pending_request && <Text style={s.sub}>Nearby verified riders from any shop. Tap a rider to read reviews and see which shop verified them.</Text>}
       {!!msg && <Msg t={msg} />}
       {!info?.assigned && !info?.pending_request && partners.map(r => (
         <TouchableOpacity key={r.rider_id} onPress={() => r.online_status && assign(r)} disabled={busy || !r.online_status} style={{ borderTopWidth: 1, borderTopColor: LINE, paddingVertical: 10, opacity: r.online_status ? 1 : 0.72 }}>
           <View style={s.rowB}>
             <View style={{ flex: 1 }}>
-              <Text style={s.shopN}>{r.name} · {r.rider_code}</Text>
-              <Text style={s.sub}>{r.phone || 'Phone not available'} · {r.total_deliveries || 0} completed · Active jobs {r.active_load || 0}/2</Text>
-              <Text style={s.sub}>{r.match_reason}{r.location_fresh ? ' · ' + (r.distance_to_pickup_m < 1000 ? Math.round(r.distance_to_pickup_m)+' m' : (r.distance_to_pickup_m/1000).toFixed(1)+' km') + ' from pickup' : ''}</Text>
+              <Text style={s.shopN}>{r.rider_name || 'NearKart Rider'}</Text>
+              <Text style={s.sub}>{Number(r.distance_km || 0).toFixed(2)} km from pickup · Verified by {r.verified_by_shop || 'NearKart shop'}</Text>
+              <Text style={s.sub}>★ {Number(r.rating || 0).toFixed(1)} ({r.rating_count || 0} reviews) · {r.total_deliveries || 0} completed · Active jobs {r.active_deliveries || 0}/2</Text>
             </View>
-            <Tag t={r.online_status ? (r.is_shop_rider ? 'Shop rider · Online' : (r.route_match ? 'On route' : 'Nearby')) : 'Offline'} kind={r.online_status ? 'g' : 'y'} />
+            <Tag t="Online · Available" kind="g" />
           </View>
-          <Text style={[s.link, { marginTop: 5 }]}>{!r.online_status ? 'Rider is offline' : (busy ? 'Sending request...' : 'Send delivery request')}</Text>
+          <Text style={[s.link, { marginTop: 5 }]}>{busy ? 'Loading rider details...' : 'View reviews & rider details →'}</Text>
         </TouchableOpacity>
       ))}
-      {!info?.assigned && !info?.pending_request && partners.length === 0 && <Text style={s.sub}>No rider with a fresh GPS location is available. Ask your approved rider to open NearKart Rider, allow Location access, and stay online. The list refreshes automatically.</Text>}
+      {!info?.assigned && !info?.pending_request && partners.length === 0 && <Text style={s.sub}>No verified rider with a fresh GPS location is available nearby. Ask an online rider to open NearKart Rider and allow Location access. The list refreshes automatically.</Text>}
       </>}
     </View>
   );
