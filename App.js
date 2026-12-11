@@ -5493,6 +5493,7 @@ function SellerDeliveryPartners({ shop, onBack }) {
                   <Text style={s.shopN}>{r.name || 'Delivery Partner'}</Text>
                   <Text style={s.sub}>{r.rider_code} · {r.vehicle_type || 'Vehicle not added'}</Text>
                   <Text style={s.sub}>{r.total_deliveries || 0} deliveries · {Number(r.rating_count || 0) ? '★ ' + Number(r.rating || 0).toFixed(1) : 'No ratings yet'}</Text>
+                  <Text style={s.sub}>{r.location_fresh ? 'GPS fresh' : 'GPS stale / unavailable'} · Active jobs {r.active_deliveries || 0}/2</Text>
                 </View>
                 <Tag t={r.online_status ? 'Online' : 'Offline'} kind={r.online_status ? 'g' : 'y'} />
               </View>
@@ -5547,7 +5548,7 @@ function SellerDeliveryPartners({ shop, onBack }) {
             </View>
           ))}
         </View>
-        <Text style={[s.sub, { marginBottom: 24 }]}>Only verified riders approved by this shop can be assigned to its home-delivery orders.</Text>
+        <Text style={[s.sub, { marginBottom: 24 }]}>This page manages riders approved by your shop. For each delivery order, the rider picker can also show other verified NearKart riders who are online, GPS-fresh and eligible for the pickup route.</Text>
       </View>
     </ScrollView>
   );
