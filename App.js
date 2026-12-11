@@ -1236,14 +1236,16 @@ async function registerPushToken() {
 
   if (permission.status !== 'granted') return;
 
-  const result = await Notif.getExpoPushTokenAsync({
-    projectId: '3744b922-34e1-4087-841c-999a2d5549a2',
-  });
+  // Android uses the native Firebase/FCM token. Keep Expo tokens for iOS
+  // so existing non-Android notification delivery remains compatible.
+  const result = Platform.OS === 'android'
+    ? await Notif.getDevicePushTokenAsync()
+    : await Notif.getExpoPushTokenAsync({ projectId: '3744b922-34e1-4087-841c-999a2d5549a2' });
 
   await rpc('register_push_token', {
     p_token: result.data,
-    p_platform: Platform.OS,
-    p_device_name: 'NearKart Android',
+    p_platform: Platform.OS === 'android' ? 'android-fcm' : Platform.OS,
+    p_device_name: 'NearKart Buyer/Seller',
   });
 }
 
