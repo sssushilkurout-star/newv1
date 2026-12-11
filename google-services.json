@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "648037859002",
+    "project_id": "nearkart-ddd29",
+    "storage_bucket": "nearkart-ddd29.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:648037859002:android:b555c97f062facca718c83",
+        "android_client_info": {
+          "package_name": "com.nearkart.admin"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAYCr1kRSJzvzE-xHTOPQpcmYbFEt8hIUU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:648037859002:android:a446508272a43536718c83",
+        "android_client_info": {
+          "package_name": "com.nearkart.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAYCr1kRSJzvzE-xHTOPQpcmYbFEt8hIUU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:648037859002:android:e4555b6ee43d4378718c83",
+        "android_client_info": {
+          "package_name": "com.nearkart.rider"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAYCr1kRSJzvzE-xHTOPQpcmYbFEt8hIUU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
