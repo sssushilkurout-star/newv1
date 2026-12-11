@@ -5578,16 +5578,16 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
       {!info?.assigned && !info?.pending_request && <Text style={s.sub}>Nearby and route-matching verified riders. A rider can accept deliveries from different shops.</Text>}
       {!!msg && <Msg t={msg} />}
       {!info?.assigned && !info?.pending_request && partners.map(r => (
-        <TouchableOpacity key={r.rider_id} onPress={() => assign(r)} disabled={busy} style={{ borderTopWidth: 1, borderTopColor: LINE, paddingVertical: 10 }}>
+        <TouchableOpacity key={r.rider_id} onPress={() => r.online_status && assign(r)} disabled={busy || !r.online_status} style={{ borderTopWidth: 1, borderTopColor: LINE, paddingVertical: 10, opacity: r.online_status ? 1 : 0.72 }}>
           <View style={s.rowB}>
             <View style={{ flex: 1 }}>
               <Text style={s.shopN}>{r.name} · {r.rider_code}</Text>
               <Text style={s.sub}>{r.phone || 'Phone not available'} · {r.total_deliveries || 0} completed · Active jobs {r.active_load || 0}/2</Text>
-              <Text style={s.sub}>{r.match_reason} · {r.distance_to_pickup_m < 1000 ? Math.round(r.distance_to_pickup_m)+' m' : (r.distance_to_pickup_m/1000).toFixed(1)+' km'} from pickup</Text>
+              <Text style={s.sub}>{r.match_reason}{r.location_fresh ? ' · ' + (r.distance_to_pickup_m < 1000 ? Math.round(r.distance_to_pickup_m)+' m' : (r.distance_to_pickup_m/1000).toFixed(1)+' km') + ' from pickup' : ''}</Text>
             </View>
-            <Tag t={r.route_match ? 'On route' : 'Nearby'} kind="g" />
+            <Tag t={r.online_status ? (r.is_shop_rider ? 'Shop rider · Online' : (r.route_match ? 'On route' : 'Nearby')) : 'Offline'} kind={r.online_status ? 'g' : 'y'} />
           </View>
-          <Text style={[s.link, { marginTop: 5 }]}>{busy ? 'Sending request...' : 'Send delivery request'}</Text>
+          <Text style={[s.link, { marginTop: 5 }]}>{!r.online_status ? 'Rider is offline' : (busy ? 'Sending request...' : 'Send delivery request')}</Text>
         </TouchableOpacity>
       ))}
       {!info?.assigned && !info?.pending_request && partners.length === 0 && <Text style={s.sub}>No verified online rider found nearby or along an active delivery route. Try again shortly.</Text>}
