@@ -5568,7 +5568,6 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
       {!canRequest && order.status === 'delivered' && !info?.assigned && (
         <Text style={s.sub}>No rider assignment details are available for this completed order.</Text>
       )}
-      {canRequest && <>
       {!!info?.assigned && info.rider && (
         <View style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: LINE }}>
           <Text style={s.shopN}>{info.rider.name} · {info.rider.rider_code}</Text>
@@ -5576,6 +5575,7 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
           <Tag t={order.status === 'delivered' ? 'Delivery completed' : order.status === 'on_the_way' ? 'Rider is delivering this order' : 'Rider accepted · Assigned'} kind="g" />
         </View>
       )}
+      {canRequest && <>
       {!info?.assigned && info?.pending_request && (
         <View style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: LINE }}>
           <Text style={s.shopN}>Request sent to {info.pending_request.rider_name}</Text>
