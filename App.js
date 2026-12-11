@@ -5522,7 +5522,7 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
       const x = Array.isArray(a) ? a[0] : a;
       const y = Array.isArray(b) ? b[0] : b;
       setInfo(x || { assigned: false });
-      setPartners(y?.riders || []);
+      setPartners((y?.riders || []).filter(r => r.online_status === true && r.location_fresh === true && Number(r.active_load || 0) < 2));
       if (x?.pending_request && new Date(x.pending_request.expires_at).getTime() <= Date.now()) {
         setMsg('Rider response time expired. You can now choose another rider.');
       }
@@ -5575,7 +5575,7 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
           <Text style={s.sub}>If the rider rejects or does not respond within 90 seconds, choose another rider.</Text>
         </View>
       )}
-      {!info?.assigned && !info?.pending_request && <Text style={s.sub}>Nearby and route-matching verified riders. A rider can accept deliveries from different shops.</Text>}
+      {!info?.assigned && !info?.pending_request && <Text style={s.sub}>Top available riders: nearby free riders and riders already delivering along this shop's route.</Text>}
       {!!msg && <Msg t={msg} />}
       {!info?.assigned && !info?.pending_request && partners.map(r => (
         <TouchableOpacity key={r.rider_id} onPress={() => r.online_status && assign(r)} disabled={busy || !r.online_status} style={{ borderTopWidth: 1, borderTopColor: LINE, paddingVertical: 10, opacity: r.online_status ? 1 : 0.72 }}>
