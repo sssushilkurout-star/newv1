@@ -5528,11 +5528,17 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
       }
     } catch (e) { setMsg(errMsg(e)); }
   };
+  const canRequest = !order.pickup && ['accepted','preparing'].includes(order.status);
   useEffect(() => {
+    if (!canRequest) {
+      setInfo(null);
+      setPartners([]);
+      return undefined;
+    }
     refresh();
     const timer = setInterval(refresh, 12000);
     return () => clearInterval(timer);
-  }, [order.id, shop.id]);
+  }, [order.id, shop.id, canRequest]);
   const assign = (rider) => Alert.alert('Send delivery request?', rider.name + ' · ' + rider.rider_code + '\n' + (rider.phone || 'Phone not available'), [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Send request', onPress: async () => {
@@ -5546,10 +5552,14 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
       finally { setBusy(false); }
     }}
   ]);
-  if (order.pickup || !['accepted','preparing'].includes(order.status)) return null;
+  if (order.pickup || !['new','accepted','preparing'].includes(order.status)) return null;
   return (
     <View style={s.card}>
-      <Text style={s.h}>🛵 Smart Nearby Rider Assignment</Text>
+      <Text style={s.h}>🛵 Select Delivery Rider</Text>
+      {!canRequest && (
+        <Text style={s.sub}>Accept this order first. After accepting, nearby verified riders will appear here and you can send a delivery request.</Text>
+      )}
+      {canRequest && <>
       {!!info?.assigned && info.rider && (
         <View style={{ paddingVertical: 8 }}>
           <Text style={s.shopN}>{info.rider.name} · {info.rider.rider_code}</Text>
@@ -5581,6 +5591,7 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
         </TouchableOpacity>
       ))}
       {!info?.assigned && !info?.pending_request && partners.length === 0 && <Text style={s.sub}>No verified online rider found nearby or along an active delivery route. Try again shortly.</Text>}
+      </>}
     </View>
   );
 }
