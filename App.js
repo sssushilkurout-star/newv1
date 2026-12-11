@@ -5513,24 +5513,27 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
   const [partners, setPartners] = useState([]);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const canRequest = !order.pickup && ['accepted','preparing'].includes(order.status);
+  const shouldShow = !order.pickup && ['new','accepted','preparing','on_the_way','delivered'].includes(order.status);
   const refresh = async () => {
     try {
-      const [a,b] = await Promise.all([
-        rpc('seller_get_order_delivery_info', { p_order_id: order.id }),
-        rpc('seller_find_route_eligible_riders', { p_order_id: order.id })
-      ]);
+      const a = await rpc('seller_get_order_delivery_info', { p_order_id: order.id });
       const x = Array.isArray(a) ? a[0] : a;
-      const y = Array.isArray(b) ? b[0] : b;
       setInfo(x || { assigned: false });
-      setPartners((y?.riders || []).filter(r => r.online_status === true && r.location_fresh === true && Number(r.active_load || 0) < 2));
+      if (canRequest) {
+        const b = await rpc('seller_find_route_eligible_riders', { p_order_id: order.id });
+        const y = Array.isArray(b) ? b[0] : b;
+        setPartners((y?.riders || []).filter(r => r.online_status === true && r.location_fresh === true && Number(r.active_load || 0) < 2));
+      } else {
+        setPartners([]);
+      }
       if (x?.pending_request && new Date(x.pending_request.expires_at).getTime() <= Date.now()) {
         setMsg('Rider response time expired. You can now choose another rider.');
       }
     } catch (e) { setMsg(errMsg(e)); }
   };
-  const canRequest = !order.pickup && ['accepted','preparing'].includes(order.status);
   useEffect(() => {
-    if (!canRequest) {
+    if (!shouldShow) {
       setInfo(null);
       setPartners([]);
       return undefined;
@@ -5538,7 +5541,7 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
     refresh();
     const timer = setInterval(refresh, 12000);
     return () => clearInterval(timer);
-  }, [order.id, shop.id, canRequest]);
+  }, [order.id, shop.id, shouldShow, canRequest]);
   const assign = (rider) => Alert.alert('Send delivery request?', rider.name + ' · ' + rider.rider_code + '\n' + (rider.phone || 'Phone not available'), [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Send request', onPress: async () => {
@@ -5552,19 +5555,25 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
       finally { setBusy(false); }
     }}
   ]);
-  if (order.pickup || !['new','accepted','preparing'].includes(order.status)) return null;
+  if (!shouldShow) return null;
   return (
     <View style={s.card}>
-      <Text style={s.h}>🛵 Select Delivery Rider</Text>
-      {!canRequest && (
-        <Text style={s.sub}>Accept this order first. After accepting, nearby verified riders will appear here and you can send a delivery request.</Text>
+      <Text style={s.h}>{canRequest ? '🛵 Select Delivery Rider' : '🛵 Delivery Rider'}</Text>
+      {order.status === 'new' && (
+        <Text style={s.sub}>Accept this order first. Nearby verified riders will become available for a delivery request.</Text>
+      )}
+      {!canRequest && order.status === 'on_the_way' && !info?.assigned && (
+        <Text style={s.sub}>This order is out for delivery, but no accepted rider assignment was returned. Please check the rider assignment before completing the order.</Text>
+      )}
+      {!canRequest && order.status === 'delivered' && !info?.assigned && (
+        <Text style={s.sub}>No rider assignment details are available for this completed order.</Text>
       )}
       {canRequest && <>
       {!!info?.assigned && info.rider && (
-        <View style={{ paddingVertical: 8 }}>
+        <View style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: LINE }}>
           <Text style={s.shopN}>{info.rider.name} · {info.rider.rider_code}</Text>
           <Text style={s.sub}>{info.rider.phone || 'Phone not available'} · {info.rider.total_deliveries || 0} completed deliveries</Text>
-          <Tag t="Rider accepted · Assigned" kind="g" />
+          <Tag t={order.status === 'delivered' ? 'Delivery completed' : order.status === 'on_the_way' ? 'Rider is delivering this order' : 'Rider accepted · Assigned'} kind="g" />
         </View>
       )}
       {!info?.assigned && info?.pending_request && (
