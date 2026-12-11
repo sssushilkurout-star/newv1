@@ -2743,15 +2743,23 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
   }).sort((a, b) => productDiscountPercent(b) - productDiscountPercent(a)) : [];
   // Smart Local Deals: only in-stock offers from shops whose delivery radius covers this buyer.
   // Saved categories receive a stronger relevance boost than recently viewed categories.
-  const smartLocalDeals = (!filtering && hasBuyerGps ? highDiscountProducts.map((p) => {
-    const categoryKey = String(normalizeCategoryName(p.category) || '').trim().toLowerCase();
-    const interestScore = interestCategoryScores[categoryKey] || 0;
-    const shop = shops.find((x) => String(x.id) === String(p.shop_id));
-    const distance = shop && Number.isFinite(Number(shop._distanceKm)) ? Number(shop._distanceKm) : 999;
-    const shopOffer = shopOfferById.get(String(p.shop_id)) || 0;
-    const productOffer = productDiscountPercent(p);
-    return { product: p, score: interestScore * 100 + productOffer * 2 + shopOffer + Math.max(0, 10 - distance), distance };
-  }).sort((a, b) => b.score - a.score || a.distance - b.distance).slice(0, 8).map((x) => x.product) : []);
+  const smartLocalRankedProducts = eligibleProducts
+    .filter((p) => inStock(p) && (!hasBuyerGps || nearbyShopIds.has(String(p.shop_id))))
+    .map((p) => {
+      const categoryKey = String(normalizeCategoryName(p.category) || '').trim().toLowerCase();
+      const interestScore = interestCategoryScores[categoryKey] || 0;
+      const shop = shops.find((x) => String(x.id) === String(p.shop_id));
+      const distance = shop && Number.isFinite(Number(shop._distanceKm)) ? Number(shop._distanceKm) : 999;
+      const productOffer = productDiscountPercent(p);
+      const isPopular = popularProductIds.includes(String(p.id));
+      return { product: p, score: interestScore * 100 + productOffer * 2 + (isPopular ? 25 : 0) + Math.max(0, 10 - distance), distance };
+    })
+    .sort((a, b) => b.score - a.score || a.distance - b.distance)
+    .slice(0, 8)
+    .map((x) => x.product);
+  const smartLocalDeals = !filtering
+    ? (highDiscountProducts.length > 0 ? smartLocalRankedProducts.filter((p) => highDiscountProducts.some((deal) => String(deal.id) === String(p.id))).slice(0, 8) : smartLocalRankedProducts)
+    : [];
   // Category-wise deals use the existing live product prices, stock and shop records.
   // No buyer/seller distance calculation is changed here.
   const categoryDeals = !filtering ? CATS.filter((cat) => !selectedCategory || String(cat.k).toLowerCase() === String(selectedCategory).toLowerCase()).map((cat) => ({
@@ -2928,29 +2936,35 @@ function Home({ categories = [], homeCategories = [], activeCategoryTab, setActi
           {shownShops.map((x) => <ShopMini key={x.id} x={x} onPress={onShop} popular={popularShopIds.has(String(x.id))} />)}
         </View>
 
-        {!filtering && visibleRecentProducts.length > 0 && <>
-          <View style={[s.rowB, { marginTop: 18, marginBottom: 8 }]}>
+        {!filtering && <View style={{ marginTop: 18 }}>
+          <View style={s.rowB}>
             <Text style={s.h}>Recently Viewed</Text>
-            <TouchableOpacity onPress={() => onWishlist('recent')}><Text style={s.link}>View All →</Text></TouchableOpacity>
+            {visibleRecentProducts.length > 0 && <TouchableOpacity onPress={() => onWishlist('recent')}><Text style={s.link}>View All →</Text></TouchableOpacity>}
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingBottom: 2 }}>
-            {visibleRecentProducts.slice(0, 8).map((p) => <ProductTile key={'recent'+p.id} p={p} cardWidth={166}
-              onProduct={onProduct} saved={wishlistIds.includes(String(p.id))} onToggleWishlist={onToggleWishlist} onQuickAdd={quickAddProduct} />)}
-          </ScrollView>
-        </>}
-        {smartLocalDeals.length > 0 && <View style={{ marginTop: 18 }}>
+          {visibleRecentProducts.length > 0 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingBottom: 2 }}>
+              {visibleRecentProducts.slice(0, 8).map((p) => <ProductTile key={'recent'+p.id} p={p} cardWidth={166}
+                onProduct={onProduct} saved={wishlistIds.includes(String(p.id))} onToggleWishlist={onToggleWishlist} onQuickAdd={quickAddProduct} />)}
+            </ScrollView>
+          ) : <Text style={s.sub}>Products you view will appear here.</Text>}
+        </View>}
+        {!filtering && <View style={{ marginTop: 18 }}>
           <View style={s.rowB}>
             <Text style={[s.h, { color: '#ff7790' }]}>🎯 Smart Local Deals</Text>
-            <Text style={{ color: MUTE, fontSize: 10, fontWeight: '800' }}>NEAR YOU</Text>
+            <Text style={{ color: MUTE, fontSize: 10, fontWeight: '800' }}>{hasBuyerGps ? 'NEAR YOU' : 'POPULAR'}</Text>
           </View>
           <Text style={[s.sub, { marginTop: 3, marginBottom: 9 }]}>
-            {hasShoppingInterests ? 'Picked from categories you save and explore, at shops delivering to your location.' : 'Popular discounted products from shops delivering to your location.'}
+            {hasBuyerGps
+              ? (hasShoppingInterests ? 'Picked from categories you save and explore, at shops delivering to your location.' : 'Popular products from shops delivering to your location.')
+              : 'Popular in-stock products. Set your location to see deals from nearby shops.'}
           </Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 14, paddingBottom: 4 }}>
-            {smartLocalDeals.map((p) => <ProductTile key={'smart-local-' + p.id} p={p} cardWidth={166} onProduct={onProduct}
-              popular={popularProductIds.includes(String(p.id))} saved={wishlistIds.includes(String(p.id))}
-              onToggleWishlist={onToggleWishlist} onQuickAdd={quickAddProduct} />)}
-          </ScrollView>
+          {smartLocalDeals.length > 0 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 14, paddingBottom: 4 }}>
+              {smartLocalDeals.map((p) => <ProductTile key={'smart-local-' + p.id} p={p} cardWidth={166} onProduct={onProduct}
+                popular={popularProductIds.includes(String(p.id))} saved={wishlistIds.includes(String(p.id))}
+                onToggleWishlist={onToggleWishlist} onQuickAdd={quickAddProduct} />)}
+            </ScrollView>
+          ) : <Text style={s.sub}>No products are available here yet.</Text>}
         </View>}
         {!filtering && categoryDeals.map((group) => (
           <View key={'category-deals-' + group.category} style={{ marginTop: 16 }}>
