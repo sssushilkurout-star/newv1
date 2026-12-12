@@ -3321,7 +3321,7 @@ function ShopScreen({ shop, focusId, categoryFilter, cart, onBack, onAdd, onCart
   const cats = ['All', ...SHOP_CATS.filter((c) => ps.some((p) => normalizeCategoryName(p.category) === c))];
   const list = ps.filter((p) =>
     (categoryFilter ? String(normalizeCategoryName(p.category)).toLowerCase() === String(categoryFilter).toLowerCase() : (cat === 'All' || normalizeCategoryName(p.category) === cat)) &&
-    (!q || matchText((p.name || '') + ' ' + (p.category || ''), q)) &&
+    (!q || matchText((p.name || '') + ' ' + (p.category || '') + ' ' + (p.subcategory || ''), q)) &&
     (!lo || p.price >= Number(lo)) && (!hi || p.price <= Number(hi))
   );
   // Group the already-filtered products for the category sections below.
@@ -5969,7 +5969,7 @@ function ProductForm({ shop, product, masterProduct, onClose, onDone }) {
   const p = product;
   const sellerCategories = Array.from(new Set(shopCats(shop).map(normalizeCategoryName).filter((c) => SHOP_CATS.includes(c))));
   const [f, setF] = useState({
-    name: p ? p.name : (masterProduct && masterProduct.name ? masterProduct.name : ''), brand: p ? (p.brand_name || '') : (masterProduct && masterProduct.brand_name ? masterProduct.brand_name : ''), cat: p && sellerCategories.includes(normalizeCategoryName(p.category)) ? normalizeCategoryName(p.category) : (masterProduct && sellerCategories.includes(normalizeCategoryName(masterProduct.category)) ? normalizeCategoryName(masterProduct.category) : (sellerCategories[0] || '')),  unit: p ? p.unit : (unitsForCategory(masterProduct?.category || sellerCategories[0] || '')[0] || 'piece'),
+    name: p ? p.name : (masterProduct && masterProduct.name ? masterProduct.name : ''), brand: p ? (p.brand_name || '') : (masterProduct && masterProduct.brand_name ? masterProduct.brand_name : ''), subcategory: p ? (p.subcategory || '') : '', cat: p && sellerCategories.includes(normalizeCategoryName(p.category)) ? normalizeCategoryName(p.category) : (masterProduct && sellerCategories.includes(normalizeCategoryName(masterProduct.category)) ? normalizeCategoryName(masterProduct.category) : (sellerCategories[0] || '')),  unit: p ? p.unit : (unitsForCategory(masterProduct?.category || sellerCategories[0] || '')[0] || 'piece'),
     price: p ? num(Number(p.price)) : '', op: p && p.original_price ? num(Number(p.original_price)) : '',
     discount: p && p.discount_percent ? String(p.discount_percent) : '',
 offerUntil: p && p.offer_expires_at ? String(p.offer_expires_at).slice(0, 10) : '',
@@ -5988,6 +5988,10 @@ offerUntil: p && p.offer_expires_at ? String(p.offer_expires_at).slice(0, 10) : 
   const [variantType, setVariantType] = useState('General');
   const [variantsLoading, setVariantsLoading] = useState(false);
   const set = (k) => (v) => setF({ ...f, [k]: v });
+  const availableSubcategories = (CATS.find((item) => item.k === normalizeCategoryName(f.cat))?.subcategories || []);
+  useEffect(() => {
+    if (f.subcategory && !availableSubcategories.includes(f.subcategory)) setF((current) => ({ ...current, subcategory: '' }));
+  }, [f.cat, availableSubcategories.join('|')]);
   useEffect(() => {
     let live = true;
     (async () => {
@@ -6061,7 +6065,7 @@ if (!useVariants && discount > 0 && offerUntil) {
     if (!f.name.trim() || !sellerCategories.includes(normalizeCategoryName(f.cat)) || !(price > 0) || (!useVariants && (isNaN(oq) || oq < 0))) { setMsg(sellerCategories.length ? 'Choose one of your shop categories and enter product name, price and online stock.' : 'First select at least one category in Manage Your Shop.'); return; }
     if (!useVariants && f.op && (isNaN(op) || op < price)) { setMsg('Original price must be equal to or higher than the price'); return; }
     const prod = {
-      name: f.name.trim(), brand_name: f.brand.trim() || null, category: f.cat, unit: f.unit, price,
+      name: f.name.trim(), brand_name: f.brand.trim() || null, category: f.cat, subcategory: f.subcategory || null, unit: f.unit, price,
       original_price: !useVariants && op > 0 ? op : null,
       discount_percent: useVariants ? 0 : discount,
 offer_expires_at: !useVariants && discount > 0 && offerUntil ? offerUntil : null,
@@ -6122,6 +6126,11 @@ offer_expires_at: !useVariants && discount > 0 && offerUntil ? offerUntil : null
             {sellerCategories.map((c) => <Chip key={c} t={c} on={normalizeCategoryName(f.cat) === c} color={PURPLE} onPress={() => setF((x) => ({ ...x, cat: c, unit: unitsForCategory(c).includes(x.unit) ? x.unit : unitsForCategory(c)[0] }))} />)}
           </View>
         ) : <Text style={{ color: ORANGE, fontSize: 12, marginBottom: 10 }}>First add a category in More → Manage Your Shop.</Text>}
+        <Text style={s.label}>Subcategory (optional)</Text>
+        {availableSubcategories.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 10 }}>
+          <Chip t="None" on={!f.subcategory} color={PURPLE} onPress={() => set('subcategory')('')} />
+          {availableSubcategories.map((item) => <Chip key={item} t={item} on={f.subcategory === item} color={PURPLE} onPress={() => set('subcategory')(item)} />)}
+        </View> : <Text style={{ color: MUTE, fontSize: 12, marginBottom: 10 }}>Admin ne abhi is category ke subcategories add nahi kiye.</Text>}
         <Text style={s.label}>Product photo (optional)</Text>
         <PhotoPicker url={f.img} name={f.name || 'P'} size={90} onPick={pickPhoto} busy={pbusy} label={f.img ? "Change product photo" : "Upload product photo"} onRemove={() => setF({ ...f, img: '' })} />
         <Text style={s.label}>Unit (how you sell it)</Text>
@@ -6353,7 +6362,7 @@ function SellerProducts({ shop, setShop, products, reloadP, productsLoading, add
   const hasVariants = (p) => Object.prototype.hasOwnProperty.call(variantStock, String(p.id));
   const stat = (p) => { if (p.active === false) return 'inactive'; const n = stockOf(p); return n <= 0 ? 'out' : n <= Number(p.low_alert || 5) ? 'low' : 'in'; };
   const visibleProducts = products.filter((p) => sellerCategories.includes(normalizeCategoryName(p.category)));
-  const list = visibleProducts.filter((p) => (!q || matchText((p.name || '') + ' ' + (p.category || ''), q)) &&
+  const list = visibleProducts.filter((p) => (!q || matchText((p.name || '') + ' ' + (p.category || '') + ' ' + (p.subcategory || ''), q)) &&
     (catFilter === 'all' || normalizeCategoryName(p.category) === catFilter) && (fl === 'all' || stat(p) === fl));
   const setActive = async (p, on) => {
     try {
@@ -6429,7 +6438,7 @@ function SellerProducts({ shop, setShop, products, reloadP, productsLoading, add
                   <Photo url={p.image_url} name={p.name} size={44} />
                   <View style={{ flex: 1 }}>
                     <RNText style={s.shopN} numberOfLines={1}>{p.name}</RNText>
-                    <RNText style={s.sub} numberOfLines={1}>{SHOP_CATS.includes(p.category) ? p.category : ''}</RNText>
+                    <RNText style={s.sub} numberOfLines={1}>{[SHOP_CATS.includes(p.category) ? p.category : '', p.subcategory || ''].filter(Boolean).join(' · ')}</RNText>
                   </View>
                 </View>
                 <View style={{ flex: 1.2 }}>
@@ -8207,10 +8216,10 @@ function AppContent() {
     return () => clearInterval(timer);
   }, [loadHomeCategories]);
   const loadProductCategories = useCallback(async () => {
-    const rows = await api('/rest/v1/product_categories?select=id,name,icon_name,image_url,banner_url,is_active,sort_order&is_active=eq.true&order=sort_order.asc,name.asc');
+    const rows = await api('/rest/v1/product_categories?select=id,name,icon_name,image_url,banner_url,is_active,sort_order,subcategories&is_active=eq.true&order=sort_order.asc,name.asc');
     const active = (Array.isArray(rows) ? rows : []).filter((x) => x && x.name && x.is_active !== false);
     setProductCategories((prev) => {
-      const same = prev.length === active.length && prev.every((x, i) => x.id === active[i].id && x.name === active[i].name && x.icon_name === active[i].icon_name && x.image_url === active[i].image_url && x.banner_url === active[i].banner_url && x.sort_order === active[i].sort_order);
+      const same = prev.length === active.length && prev.every((x, i) => x.id === active[i].id && x.name === active[i].name && x.icon_name === active[i].icon_name && x.image_url === active[i].image_url && x.banner_url === active[i].banner_url && x.sort_order === active[i].sort_order && JSON.stringify(x.subcategories || []) === JSON.stringify(active[i].subcategories || []));
       return same ? prev : active;
     });
     return active;
@@ -8244,6 +8253,7 @@ function AppContent() {
     bg: '#0a203e',
     image_url: x.image_url || null,
     banner_url: x.banner_url || null,
+    subcategories: Array.isArray(x.subcategories) ? x.subcategories : [],
   }));
   SHOP_CATS = CATS.map((x) => x.k);
   PROD_CATS = SHOP_CATS;
