@@ -2540,7 +2540,7 @@ function ProductTile({ p, onProduct, popular, saved, onToggleWishlist, cardWidth
             </TouchableOpacity>}
           </View>
           <RNText style={[s.shopN, { marginTop: 10, fontSize: 14, minHeight: 36 }]} numberOfLines={2}>{p.name}</RNText>
-          {!!String(p.brand_name || '').trim() && <RNText style={[s.sub, { marginTop: 3, color: '#a9b8cc', fontWeight: '600' }]} numberOfLines={1}>{p.brand_name}</RNText>}
+          <RNText style={[s.sub, { marginTop: 3, height: 17, color: '#a9b8cc', fontWeight: '600' }]} numberOfLines={1}>{String(p.brand_name || '').trim() || ' '}</RNText>
           {!!String(p.shops && p.shops.name || '').trim() && <RNText style={[s.sub, { marginTop: 2 }]} numberOfLines={1}>{p.shops.name}</RNText>}
           {rating > 0 && <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 7 }}>
             <RNText style={{ color: '#f6c453', fontSize: 13 }}>★</RNText>
@@ -5689,7 +5689,7 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
           <Text style={[s.link, { marginTop: 5 }]}>{busy ? 'Loading rider details...' : 'View reviews & rider details →'}</Text>
         </TouchableOpacity>
       ))}
-      {!info?.assigned && (!info?.pending_request || order.status === 'on_the_way') && partners.length === 0 && <Text style={s.sub}>No verified rider with a fresh GPS location is available nearby. Ask an online rider to open NearKart Rider and allow Location access. The list refreshes automatically.</Text>}
+      {!info?.assigned && (!info?.pending_request || order.status === 'on_the_way') && partners.length === 0 && <Text style={s.sub}>Please wait, finding NearKart rider...</Text>}
       </>}
     </View>
   );
@@ -6582,7 +6582,11 @@ function SellerManage({ shop, setShop, onBack }) {
     if (!cats.length) { setMsg('Select at least one category for your shop.'); return; }
     setCbusy(true); setMsg('');
     try {
-      const v = cats.join(',');
+      // Save canonical Admin category names while keeping normalized keys in the UI.
+      const v = cats.map((category) => {
+        const master = CATS.find((item) => item.k === normalizeCategoryName(category));
+        return master?.name || category;
+      }).join(',');
       await newRpc('update_my_shop_categories', { p_shop_id: shop.id, p_category: v });
       setShop({ ...shop, category: v }); setMsg('✅ Categories saved');
     } catch (e) { setMsg(errMsg(e)); }
@@ -8233,6 +8237,7 @@ function AppContent() {
   // Admin image_url is used when an icon image is uploaded; otherwise use the unique white outline icon.
   CATS = productCategories.map((x) => ({
     k: normalizeCategoryName(x.name),
+    name: x.name,
     ic: (x.icon_name && x.icon_name !== 'apps-outline') ? x.icon_name : categoryIconName(x.name),
     bg: '#0a203e',
     image_url: x.image_url || null,
