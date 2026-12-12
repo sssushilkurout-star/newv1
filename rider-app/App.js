@@ -392,14 +392,21 @@ export default function App() {
   };
 
   const logout = async () => {
+    try {
+      if (profile?.online_status && activeSession) {
+        await rpc('rider_set_online_status', { p_online: false });
+      }
+    } catch (_) {}
     try { if (activeSession?.access_token) await api('/auth/v1/logout', { method: 'POST' }); } catch (_) {}
     try {
       if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
     } catch (_) {}
     if (foregroundWatch.current) foregroundWatch.current.remove();
     foregroundWatch.current = null;
+    pushRegistered.current = false;
+    lastRequestIds.current = new Set();
     await syncSession(null);
-    setProfile(null); setDeliveries([]); setRequests([]); setMessage('');
+    setProfile(null); setDeliveries([]); setRequests([]); setEarnings(null); setMessage('');
   };
 
   const activateRider = async () => {
