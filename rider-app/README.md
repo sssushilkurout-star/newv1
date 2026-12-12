@@ -29,9 +29,9 @@ Configure an EAS project ID before using cloud builds. Rider APK builds are sepa
 
 ## Rider workflow
 
-- Rider email signup/login is separate from Buyer/Seller UI and email confirmation returns to `nearkart-rider://auth/callback`.
-- Seller-issued 4-digit activation code is verified by the existing `rider_complete_delivery_partner_invite` RPC (5-minute validity and server-enforced attempt limit).
-- Existing rider RPCs are used for profile, delivery requests, acceptance/rejection, pickup and 6-digit buyer delivery OTP verification.
-- GPS is sent only for the authenticated rider's own profile row; background tracking starts only after explicit location permission and when the rider goes online.
+- Rider email signup/login is separate from Buyer/Seller UI. Signup stores the invited name, phone and vehicle details in rider auth metadata; confirmation redirects to `nearkart-rider://auth/callback`.
+- Seller-issued 4-digit activation code is verified by the live `rider_complete_delivery_partner_invite(p_code)` RPC. The server enforces expiry and attempt limits.
+- Existing rider RPCs are used for profile, delivery requests, acceptance/rejection, pickup, 6-digit buyer delivery OTP verification and GPS updates (`rider_update_location`).
+- Foreground and permitted Android background GPS updates run only while the rider is online. Push tokens register through the existing `register_push_token` RPC and Firebase FCM config.
 
 Some backend RPCs / notification registration must be checked against the live Supabase schema before calling this app production-ready. No Supabase database schema was changed by this app scaffold.
