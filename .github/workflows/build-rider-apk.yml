@@ -13,6 +13,10 @@ on:
       - '.github/workflows/build-rider-apk.yml'
   workflow_dispatch:
 
+concurrency:
+  group: nearkart-rider-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
