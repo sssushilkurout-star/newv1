@@ -5616,14 +5616,8 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
         { text: 'Manually assign rider', onPress: async () => {
           setBusy(true); setMsg('');
           try {
-            if (order.status === 'on_the_way') {
-              await rpc('seller_assign_delivery_partner', { p_order_id: order.id, p_rider_id: rider.rider_id });
-              setMsg('Rider assigned to this out-for-delivery order. It will now appear in the Rider app.');
-              load();
-            } else {
-              await rpc('seller_request_delivery_partner', { p_order_id: order.id, p_rider_id: rider.rider_id });
-              setMsg('Delivery request sent to rider. Waiting for rider acceptance.');
-            }
+            await rpc('seller_request_delivery_partner', { p_order_id: order.id, p_rider_id: rider.rider_id });
+            setMsg('Delivery request sent to rider. Waiting for rider acceptance.');
             await refresh();
           } catch (e) { setMsg(errMsg(e)); }
           finally { setBusy(false); }
