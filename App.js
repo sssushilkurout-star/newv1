@@ -3277,7 +3277,28 @@ function BuyerEventPackages({ shop, onAdd }) {
 // ======================================================================
 // BUYER: SHOP PAGE (with product photos and customer reviews)
 // ======================================================================
-function ShopScreen({ shop, focusId, categoryFilter, cart, onBack, onAdd, onCart, profile, session, needLogin, wishlistIds = [], onToggleWishlist }) {
+function resolveCategoryUi(categoryName, categories = []) {
+  const key = normalizeCategoryName(categoryName);
+  const row = categories.find((item) => normalizeCategoryName(item?.name) === key);
+  const raw = row?.ui_config && typeof row.ui_config === 'object' && !Array.isArray(row.ui_config) ? row.ui_config : {};
+  const color = (value, fallback) => typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
+  const size = Number(raw.imageSize);
+  return {
+    template: ['grocery', 'electronics', 'mobile', 'fashion', 'general'].includes(raw.template) ? raw.template : 'general',
+    layout: raw.layout === 'grid' ? 'grid' : 'list',
+    accentColor: color(raw.accentColor, '#20C5D8'),
+    cardBackground: color(raw.cardBackground, '#102b4d'),
+    imageSize: Number.isFinite(size) ? Math.max(48, Math.min(120, size)) : 68,
+    showBrand: raw.showBrand !== false,
+    showDescription: raw.showDescription === true,
+    showStock: raw.showStock !== false,
+    showSubcategory: raw.showSubcategory !== false,
+    showUnit: raw.showUnit !== false,
+    showVariants: raw.showVariants !== false,
+  };
+}
+
+function ShopScreen({ shop, focusId, categoryFilter, categoryConfigs = [], cart, onBack, onAdd, onCart, profile, session, needLogin, wishlistIds = [], onToggleWishlist }) {
   const [ps, setPs] = useState([]);
   const [showTransactions, setShowTransactions] = useState(false);
   const [ld, setLd] = useState(true);
@@ -3416,12 +3437,15 @@ function ShopScreen({ shop, focusId, categoryFilter, cart, onBack, onAdd, onCart
           {ld && <SkeletonRows count={3} compact />}
           <Msg t={err} />
           {!ld && list.length === 0 && !err && <Text style={s.empty}>No products found.</Text>}
-          {categoryGroups.map((group) => (
+          {categoryGroups.map((group) => {
+            const ui = resolveCategoryUi(group.name, categoryConfigs);
+            return (
             <View key={group.name} style={{ marginTop: 12 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, paddingBottom: 7, borderBottomWidth: 1, borderBottomColor: LINE }}>
-                <RNText style={{ color: INK, fontSize: 16, fontWeight: '900' }}>{group.name}</RNText>
+                <RNText style={{ color: ui.accentColor, fontSize: 16, fontWeight: '900' }}>{group.name}</RNText>
                 <Tag t={String(group.products.length) + ' products'} kind="b" />
               </View>
+              <View style={{ flexDirection: ui.layout === 'grid' ? 'row' : 'column', flexWrap: ui.layout === 'grid' ? 'wrap' : 'nowrap', justifyContent: 'space-between' }}>
               {group.products.map((p, index) => {
             const showSubcategoryHeading = !!p.subcategory && (index === 0 || group.products[index - 1].subcategory !== p.subcategory);
             const inCart = Object.values(mine).find(i => String(i.p.id) === String(p.id));
@@ -3432,22 +3456,25 @@ function ShopScreen({ shop, focusId, categoryFilter, cart, onBack, onAdd, onCart
             const lowS = !out && (hasVariants ? variantStock <= Number(p.low_alert || 5) : Number(p.online_qty) <= Number(p.low_alert || 5));
             const op = Number(p.original_price || 0);
             return (
-              <View key={'buyer-product-' + p.id}>
-              {showSubcategoryHeading ? <View style={{ marginTop: 10, marginBottom: 7, paddingVertical: 7, paddingHorizontal: 10, borderRadius: 9, backgroundColor: '#102b4d' }}><RNText style={{ color: '#72e4f3', fontSize: 12, fontWeight: '900' }}>{p.subcategory}</RNText></View> : null}
-              <View style={s.prow}>
-                <Photo url={p.image_url} name={p.name} size={68} />
+              <View key={'buyer-product-' + p.id} style={{ width: ui.layout === 'grid' ? '48%' : '100%' }}>
+              {ui.showSubcategory && ui.layout === 'list' && showSubcategoryHeading ? <View style={{ marginTop: 10, marginBottom: 7, paddingVertical: 7, paddingHorizontal: 10, borderRadius: 9, backgroundColor: '#102b4d' }}><RNText style={{ color: ui.accentColor, fontSize: 12, fontWeight: '900' }}>{p.subcategory}</RNText></View> : null}
+              <View style={[s.prow, ui.layout === 'grid' ? { flexDirection: 'column', alignItems: 'stretch' } : null, { backgroundColor: ui.cardBackground, borderColor: ui.accentColor + '55' }]}>
+                <Photo url={p.image_url} name={p.name} size={ui.imageSize} />
                 <View style={{ flex: 1 }}>
                   <RNText style={s.shopN}>{p.name}</RNText>
+                  {ui.showBrand && !!p.brand_name && <RNText style={[s.sub, { color: ui.accentColor, fontWeight: '800' }]}>{p.brand_name}</RNText>}
+                  {ui.showDescription && !!p.description && <RNText style={s.sub} numberOfLines={2}>{p.description}</RNText>}
                   <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-                    <RNText style={{ color: '#f3f7ff', fontWeight: '800' }}>{hasVariants ? 'From ' : ''}{money(Number.isFinite(displayPrice) ? displayPrice : p.price)} / {unitLabel(p.unit)}</RNText>
+                    <RNText style={{ color: ui.accentColor, fontWeight: '900' }}>{hasVariants ? 'From ' : ''}{money(Number.isFinite(displayPrice) ? displayPrice : p.price)}{ui.showUnit ? ' / ' + unitLabel(p.unit) : ''}</RNText>
                     {isProductDealLive(p) && <Tag t={productDiscountPercent(p) + '% OFF'} kind="r" sm />}
                   </View>
                   {op > Number(p.price) && <RNText style={[s.sub, { textDecorationLine: 'line-through' }]}>{money(op)}</RNText>}
-                  {SHOP_CATS.includes(p.category) ? <RNText style={s.sub}>{p.category}</RNText> : null}
-                  {out && <Tag t="Out of stock" kind="r" />}
-                  {hasVariants && <Text style={s.sub}>{p.variants.filter(v => v.active !== false && Number(v.online_qty) > 0).length + ' variants available'}</Text>}
-                  {lowS && !hasVariants && <Tag t={'Only ' + qtyLabel(Number(p.online_qty), p.unit) + ' left'} kind="y" />}
+                  {ui.showSubcategory && ui.layout === 'grid' && !!p.subcategory ? <RNText style={s.sub}>{p.subcategory}</RNText> : null}
+                  {ui.showStock && out && <Tag t="Out of stock" kind="r" />}
+                  {ui.showVariants && hasVariants && <Text style={s.sub}>{p.variants.filter(v => v.active !== false && Number(v.online_qty) > 0).length + ' variants available'}</Text>}
+                  {ui.showStock && lowS && !hasVariants && <Tag t={'Only ' + qtyLabel(Number(p.online_qty), p.unit) + ' left'} kind="y" />}
                 </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 3 }}>
                 <TouchableOpacity onPress={() => Share.share({ message: 'Check out ' + p.name + ' on NearKart.\nhttps://sssushilkurout-star.github.io/newv1/?shop=' + encodeURIComponent(String(p.shop_id || shop.id)) + '&product=' + encodeURIComponent(String(p.id)) })} hitSlop={8}
                   style={{ width: 38, height: 36, alignItems: 'center', justifyContent: 'center' }}>
                   <RNText style={{ fontSize: 17, color: '#72e4f3', fontWeight: '900' }}>↗</RNText>
@@ -3461,13 +3488,16 @@ function ShopScreen({ shop, focusId, categoryFilter, cart, onBack, onAdd, onCart
                 {out ? <Btn small kind="x" t="Out of stock" disabled /> :
                   inCart ? <Btn small kind="o" t={qtyLabel(inCart.qty, p.unit) + ' ✎'} onPress={() => setSheet(p)} /> :
                     <Btn small t="Add" onPress={() => setSheet(p)} disabled={!shop.is_open} />}
+                </View>
               </View>
               </View>
             );
 
               })}
+              </View>
             </View>
-          ))}
+            );
+          })}
         </View>
 
         </> : <BuyerEventPackages shop={shop} onAdd={onAdd} />}
@@ -8226,10 +8256,10 @@ function AppContent() {
     return () => clearInterval(timer);
   }, [loadHomeCategories]);
   const loadProductCategories = useCallback(async () => {
-    const rows = await api('/rest/v1/product_categories?select=id,name,icon_name,image_url,banner_url,is_active,sort_order,subcategories&is_active=eq.true&order=sort_order.asc,name.asc');
+    const rows = await api('/rest/v1/product_categories?select=id,name,icon_name,image_url,banner_url,is_active,sort_order,subcategories,ui_config&is_active=eq.true&order=sort_order.asc,name.asc');
     const active = (Array.isArray(rows) ? rows : []).filter((x) => x && x.name && x.is_active !== false);
     setProductCategories((prev) => {
-      const same = prev.length === active.length && prev.every((x, i) => x.id === active[i].id && x.name === active[i].name && x.icon_name === active[i].icon_name && x.image_url === active[i].image_url && x.banner_url === active[i].banner_url && x.sort_order === active[i].sort_order && JSON.stringify(x.subcategories || []) === JSON.stringify(active[i].subcategories || []));
+      const same = prev.length === active.length && prev.every((x, i) => x.id === active[i].id && x.name === active[i].name && x.icon_name === active[i].icon_name && x.image_url === active[i].image_url && x.banner_url === active[i].banner_url && x.sort_order === active[i].sort_order && JSON.stringify(x.subcategories || []) === JSON.stringify(active[i].subcategories || []) && JSON.stringify(x.ui_config || {}) === JSON.stringify(active[i].ui_config || {}));
       return same ? prev : active;
     });
     return active;
@@ -8750,7 +8780,7 @@ function AppContent() {
     body = (
       <ShopScreenErrorBoundary key={String(shopSel.id || 'shop') + ':' + (focusId || '')}
         onBack={() => { setShopSel(null); setFocusId(null); }}>
-        <ShopScreen shop={shopSel} focusId={focusId} categoryFilter={shopCategoryFilter} cart={cart}
+        <ShopScreen shop={shopSel} focusId={focusId} categoryFilter={shopCategoryFilter} categoryConfigs={productCategories} cart={cart}
           profile={profile} session={session} needLogin={needLogin} onAdd={addToCart}
           wishlistIds={wishlist.map((p) => String(p.id))} onToggleWishlist={toggleWishlist}
           onBack={() => { setShopSel(null); setShopCategoryFilter(null); setFocusId(null); }}
