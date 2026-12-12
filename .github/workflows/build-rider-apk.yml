@@ -1,0 +1,66 @@
+name: Build NearKart Rider Android APK
+
+on:
+  push:
+    branches:
+      - rider
+    paths:
+      - 'rider-app/**'
+      - 'google-services.json'
+      - 'nearkart-icon.png'
+      - 'nearkart-splash-transparent.png'
+      - 'nearkart_notification.mp3'
+      - '.github/workflows/build-rider-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-rider:
+    name: Build standalone NearKart Rider APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: rider-app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: rider-app/package.json
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Rider dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Validate Expo config
+        run: npx expo config --type public
+
+      - name: Generate Rider Android project
+        run: npx expo prebuild --platform android --non-interactive
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Rider release APK
+        working-directory: rider-app/android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Upload NearKart Rider APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NearKart-Rider-Release-APK
+          path: rider-app/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
