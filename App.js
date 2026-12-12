@@ -6549,6 +6549,7 @@ function SellerManage({ shop, setShop, onBack }) {
   const [msg, setMsg] = useState('');
   const [showAddCategory, setShowAddCategory] = useState(false);
   const [cats, setCats] = useState(shopCats(shop).filter((c) => SHOP_CATS.includes(c)));
+  const categoryDisplayName = (category) => CATS.find((item) => item.k === normalizeCategoryName(category))?.name || category;
   useEffect(() => { setCats(shopCats(shop).filter((c) => SHOP_CATS.includes(c))); }, [shop.category, SHOP_CATS.join('|')]);
   const changePhoto = async () => {
     setMsg(''); setBusy(true);
@@ -6624,7 +6625,7 @@ function SellerManage({ shop, setShop, onBack }) {
             <TouchableOpacity key={c} onPress={() => toggle(c)} activeOpacity={0.8}
               style={[s.chip, s.chipOn, { backgroundColor: PURPLE, borderColor: PURPLE, flexDirection: 'row', alignItems: 'center' }]}>
               <Ionicons name={categoryIconName(c)} size={16} color="#fff" style={{ marginRight: 6 }} />
-              <RNText style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>{c}</RNText>
+              <RNText style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>{categoryDisplayName(c)}</RNText>
               <Ionicons name="close-circle" size={15} color="#fff" style={{ marginLeft: 6 }} />
             </TouchableOpacity>
           ))}
@@ -6649,7 +6650,7 @@ function SellerManage({ shop, setShop, onBack }) {
                 <TouchableOpacity key={c} onPress={() => setCats((prev) => prev.includes(c) ? prev : [...prev, c])}
                   style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: LINE }}>
                   <Ionicons name={categoryIconName(c)} size={19} color={BLUE} style={{ width: 30 }} />
-                  <RNText style={{ color: INK, fontWeight: '700', flex: 1 }}>{c}</RNText>
+                  <RNText style={{ color: INK, fontWeight: '700', flex: 1 }}>{categoryDisplayName(c)}</RNText>
                   <Ionicons name="add-circle-outline" size={21} color={BLUE} />
                 </TouchableOpacity>
               ))}
