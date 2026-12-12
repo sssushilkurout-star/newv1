@@ -5560,13 +5560,14 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const canRequest = !order.pickup && ['accepted','preparing'].includes(order.status);
+  const canSelectRider = !order.pickup && ['accepted','preparing','on_the_way'].includes(order.status);
   const shouldShow = !order.pickup && ['new','accepted','preparing','on_the_way','delivered'].includes(order.status);
   const refresh = async () => {
     try {
       const a = await rpc('seller_get_order_delivery_info', { p_order_id: order.id });
       const x = Array.isArray(a) ? a[0] : a;
       setInfo(x || { assigned: false });
-      if (canRequest) {
+      if (canSelectRider) {
         const b = await rpc('seller_find_route_eligible_riders', { p_order_id: order.id });
         const payload = Array.isArray(b) ? b[0] : b;
         const eligible = Array.isArray(payload?.riders) ? payload.riders : [];
@@ -5595,7 +5596,7 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
     refresh();
     const timer = setInterval(refresh, 12000);
     return () => clearInterval(timer);
-  }, [order.id, shop.id, shouldShow, canRequest]);
+  }, [order.id, shop.id, shouldShow, canRequest, canSelectRider]);
   const assign = async (rider) => {
     setBusy(true);
     try {
@@ -5615,8 +5616,14 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
         { text: 'Manually assign rider', onPress: async () => {
           setBusy(true); setMsg('');
           try {
-            await rpc('seller_request_delivery_partner', { p_order_id: order.id, p_rider_id: rider.rider_id });
-            setMsg('Delivery request sent to rider. Waiting for rider acceptance.');
+            if (order.status === 'on_the_way') {
+              await rpc('seller_assign_delivery_partner', { p_order_id: order.id, p_rider_id: rider.rider_id });
+              setMsg('Rider assigned to this out-for-delivery order. It will now appear in the Rider app.');
+              load();
+            } else {
+              await rpc('seller_request_delivery_partner', { p_order_id: order.id, p_rider_id: rider.rider_id });
+              setMsg('Delivery request sent to rider. Waiting for rider acceptance.');
+            }
             await refresh();
           } catch (e) { setMsg(errMsg(e)); }
           finally { setBusy(false); }
@@ -5628,11 +5635,11 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
   if (!shouldShow) return null;
   return (
     <View style={s.card}>
-      <Text style={s.h}>{canRequest ? '🛵 Select Delivery Rider' : '🛵 Delivery Rider'}</Text>
+      <Text style={s.h}>{canSelectRider ? '🛵 Select Delivery Rider' : '🛵 Delivery Rider'}</Text>
       {order.status === 'new' && (
         <Text style={s.sub}>Accept this order first. Nearby verified riders will become available for a delivery request.</Text>
       )}
-      {!canRequest && order.status === 'on_the_way' && !info?.assigned && (
+      {!canSelectRider && order.status === 'on_the_way' && !info?.assigned && (
         <Text style={s.sub}>This order is out for delivery, but no accepted rider assignment was returned. Please check the rider assignment before completing the order.</Text>
       )}
       {!canRequest && order.status === 'delivered' && !info?.assigned && (
@@ -5645,7 +5652,7 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
           <Tag t={order.status === 'delivered' ? 'Delivery completed' : order.status === 'on_the_way' ? 'Rider is delivering this order' : 'Rider accepted · Assigned'} kind="g" />
         </View>
       )}
-      {canRequest && <>
+      {canSelectRider && <>
       {!info?.assigned && info?.pending_request && (
         <View style={{ paddingVertical: 10, borderTopWidth: 1, borderTopColor: LINE }}>
           <Text style={s.shopN}>Request sent to {info.pending_request.rider_name}</Text>
@@ -5675,7 +5682,7 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
       )}
       {!info?.assigned && !info?.pending_request && <Text style={s.sub}>Nearby verified riders from any shop. Tap a rider to read reviews and see which shop verified them.</Text>}
       {!!msg && <Msg t={msg} />}
-      {!info?.assigned && !info?.pending_request && partners.map(r => (
+      {!info?.assigned && (!info?.pending_request || order.status === 'on_the_way') && partners.map(r => (
         <TouchableOpacity key={r.rider_id} onPress={() => r.online_status && assign(r)} disabled={busy || !r.online_status} style={{ borderTopWidth: 1, borderTopColor: LINE, paddingVertical: 10, opacity: r.online_status ? 1 : 0.72 }}>
           <View style={s.rowB}>
             <View style={{ flex: 1 }}>
@@ -5689,7 +5696,7 @@ function SellerOrderRiderAssignment({ order, shop, load }) {
           <Text style={[s.link, { marginTop: 5 }]}>{busy ? 'Loading rider details...' : 'View reviews & rider details →'}</Text>
         </TouchableOpacity>
       ))}
-      {!info?.assigned && !info?.pending_request && partners.length === 0 && <Text style={s.sub}>No verified rider with a fresh GPS location is available nearby. Ask an online rider to open NearKart Rider and allow Location access. The list refreshes automatically.</Text>}
+      {!info?.assigned && (!info?.pending_request || order.status === 'on_the_way') && partners.length === 0 && <Text style={s.sub}>No verified rider with a fresh GPS location is available nearby. Ask an online rider to open NearKart Rider and allow Location access. The list refreshes automatically.</Text>}
       </>}
     </View>
   );
