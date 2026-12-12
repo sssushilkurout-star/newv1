@@ -3458,7 +3458,7 @@ function ShopScreen({ shop, focusId, categoryFilter, categoryConfigs = [], cart,
             return (
               <View key={'buyer-product-' + p.id} style={{ width: ui.layout === 'grid' ? '48%' : '100%' }}>
               {ui.showSubcategory && ui.layout === 'list' && showSubcategoryHeading ? <View style={{ marginTop: 10, marginBottom: 7, paddingVertical: 7, paddingHorizontal: 10, borderRadius: 9, backgroundColor: '#102b4d' }}><RNText style={{ color: ui.accentColor, fontSize: 12, fontWeight: '900' }}>{p.subcategory}</RNText></View> : null}
-              <View style={[s.prow, ui.layout === 'grid' ? { flexDirection: 'column', alignItems: 'stretch' } : null, { backgroundColor: ui.cardBackground, borderColor: ui.accentColor + '55' }]}>
+              <View style={[s.prow, ui.layout === 'grid' ? { flexDirection: 'column', alignItems: 'stretch' } : null, { backgroundColor: ui.cardBackground, borderColor: ui.accentColor + '55', borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, marginBottom: 8 }]}>
                 <Photo url={p.image_url} name={p.name} size={ui.imageSize} />
                 <View style={{ flex: 1 }}>
                   <RNText style={s.shopN}>{p.name}</RNText>
