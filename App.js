@@ -3337,6 +3337,7 @@ function ShopScreen({ shop, focusId, categoryFilter, cart, onBack, onAdd, onCart
     group.products.push(product);
     return groups;
   }, []);
+  categoryGroups.forEach((group) => group.products.sort((a, b) => String(a.subcategory || '').localeCompare(String(b.subcategory || ''))));
   const mine = cart && cart.shops && cart.shops[shop.id] ? cart.shops[shop.id].items : {};
   const cnt = Object.keys(mine).length;
   const tot = Object.values(mine).reduce((t, i) => t + i.p.price * i.qty, 0);
@@ -3421,7 +3422,8 @@ function ShopScreen({ shop, focusId, categoryFilter, cart, onBack, onAdd, onCart
                 <RNText style={{ color: INK, fontSize: 16, fontWeight: '900' }}>{group.name}</RNText>
                 <Tag t={String(group.products.length) + ' products'} kind="b" />
               </View>
-              {group.products.map((p) => {
+              {group.products.map((p, index) => {
+            const showSubcategoryHeading = !!p.subcategory && (index === 0 || group.products[index - 1].subcategory !== p.subcategory);
             const inCart = Object.values(mine).find(i => String(i.p.id) === String(p.id));
             const hasVariants = (p.variants || []).length > 0;
             const variantStock = hasVariants ? p.variants.filter(v => v.active !== false).reduce((n,v) => n + Number(v.online_qty || 0), 0) : Number(p.online_qty);
@@ -3430,7 +3432,9 @@ function ShopScreen({ shop, focusId, categoryFilter, cart, onBack, onAdd, onCart
             const lowS = !out && (hasVariants ? variantStock <= Number(p.low_alert || 5) : Number(p.online_qty) <= Number(p.low_alert || 5));
             const op = Number(p.original_price || 0);
             return (
-              <View key={p.id} style={s.prow}>
+              <View key={'buyer-product-' + p.id}>
+              {showSubcategoryHeading ? <View style={{ marginTop: 10, marginBottom: 7, paddingVertical: 7, paddingHorizontal: 10, borderRadius: 9, backgroundColor: '#102b4d' }}><RNText style={{ color: '#72e4f3', fontSize: 12, fontWeight: '900' }}>{p.subcategory}</RNText></View> : null}
+              <View style={s.prow}>
                 <Photo url={p.image_url} name={p.name} size={68} />
                 <View style={{ flex: 1 }}>
                   <RNText style={s.shopN}>{p.name}</RNText>
@@ -3457,6 +3461,7 @@ function ShopScreen({ shop, focusId, categoryFilter, cart, onBack, onAdd, onCart
                 {out ? <Btn small kind="x" t="Out of stock" disabled /> :
                   inCart ? <Btn small kind="o" t={qtyLabel(inCart.qty, p.unit) + ' ✎'} onPress={() => setSheet(p)} /> :
                     <Btn small t="Add" onPress={() => setSheet(p)} disabled={!shop.is_open} />}
+              </View>
               </View>
             );
 
@@ -6363,7 +6368,8 @@ function SellerProducts({ shop, setShop, products, reloadP, productsLoading, add
   const stat = (p) => { if (p.active === false) return 'inactive'; const n = stockOf(p); return n <= 0 ? 'out' : n <= Number(p.low_alert || 5) ? 'low' : 'in'; };
   const visibleProducts = products.filter((p) => sellerCategories.includes(normalizeCategoryName(p.category)));
   const list = visibleProducts.filter((p) => (!q || matchText((p.name || '') + ' ' + (p.category || '') + ' ' + (p.subcategory || ''), q)) &&
-    (catFilter === 'all' || normalizeCategoryName(p.category) === catFilter) && (fl === 'all' || stat(p) === fl));
+    (catFilter === 'all' || normalizeCategoryName(p.category) === catFilter) && (fl === 'all' || stat(p) === fl))
+    .sort((a, b) => String(a.category || '').localeCompare(String(b.category || '')) || String(a.subcategory || '').localeCompare(String(b.subcategory || '')));
   const setActive = async (p, on) => {
     try {
       await rpc('seller_set_product_active', { p_shop_id: shop.id, p_product_id: p.id, p_active: on });
@@ -6430,10 +6436,13 @@ function SellerProducts({ shop, setShop, products, reloadP, productsLoading, add
           </View>
           {productsLoading && products.length === 0 && [1, 2, 3, 4].map((n) => <View key={'sk' + n} style={[s.trow, { opacity: 0.55 }]}><View style={{ flex: 2, gap: 7 }}><View style={{ width: 46, height: 46, borderRadius: 12, backgroundColor: '#294768' }} /><View style={{ height: 9, width: '70%', borderRadius: 6, backgroundColor: '#294768' }} /><View style={{ height: 7, width: '45%', borderRadius: 6, backgroundColor: '#203e60' }} /></View><View style={{ flex: 1.2, height: 12, borderRadius: 6, backgroundColor: '#294768' }} /><View style={{ flex: 1, height: 12, borderRadius: 6, backgroundColor: '#294768' }} /><View style={{ flex: 1.1, height: 20, borderRadius: 8, backgroundColor: '#294768' }} /></View>)}
           {!productsLoading && list.length === 0 && <Text style={s.empty}>No products yet.</Text>}
-          {list.slice(0, visibleCount).map((p) => {
+          {list.slice(0, visibleCount).map((p, index, shown) => {
             const st = stat(p);
+            const showSubcategoryHeading = !!p.subcategory && (index === 0 || shown[index - 1]?.subcategory !== p.subcategory || shown[index - 1]?.category !== p.category);
             return (
-              <TouchableOpacity key={p.id} style={[s.trow, st === 'inactive' && { opacity: 0.6 }]} onPress={() => setEdit(p)} onLongPress={() => menu(p)} activeOpacity={0.8}>
+              <View key={'seller-product-section-' + p.id}>
+              {showSubcategoryHeading ? <View style={{ paddingVertical: 7, paddingHorizontal: 10, marginTop: 8, marginBottom: 4, borderRadius: 8, backgroundColor: '#172e4c' }}><RNText style={{ color: '#b9d8ff', fontSize: 11, fontWeight: '900' }}>{p.category}  ›  {p.subcategory}</RNText></View> : null}
+              <TouchableOpacity style={[s.trow, st === 'inactive' && { opacity: 0.6 }]} onPress={() => setEdit(p)} onLongPress={() => menu(p)} activeOpacity={0.8}>
                 <View style={{ flex: 2, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <Photo url={p.image_url} name={p.name} size={44} />
                   <View style={{ flex: 1 }}>
@@ -6458,6 +6467,7 @@ function SellerProducts({ shop, setShop, products, reloadP, productsLoading, add
                   </View>
                 </View>
               </TouchableOpacity>
+              </View>
             );
           })}
           {list.length > visibleCount && <Btn kind="o" t={'Load more (' + (list.length - visibleCount) + ' remaining)'} onPress={() => setVisibleCount((n) => n + 20)} />}
