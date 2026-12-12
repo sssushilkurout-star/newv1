@@ -2171,7 +2171,7 @@ function AuthBox({ role, onSession, onForgot }) {
     try {
       const signup = mode !== 'login';
       const body = { email: email.trim(), password: pw };
-      if (signup) body.data = { role: role === 'seller' ? 'seller' : role === 'rider' ? 'rider' : 'buyer' };
+      if (signup) body.data = { role: role === 'seller' ? 'seller' : 'buyer' };
       const j = await raw(signup ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password',
         { method: 'POST', body });
       if (j && j.access_token && j.user && j.user.id) {
@@ -2397,7 +2397,6 @@ function FirstLoginTrustModal({ lang, onContinue }) {
 
 function AuthScreen({ role, onSession, onClose, initialForgot }) {
   const seller = role === 'seller';
-  const rider = role === 'rider';
   const [forgot, setForgot] = useState(!!initialForgot);
   return (
     <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: BG }}>
@@ -2406,8 +2405,8 @@ function AuthScreen({ role, onSession, onClose, initialForgot }) {
           <Text style={{ color: '#e6eeff', fontSize: 16 }}>← Back</Text>
         </TouchableOpacity>
         <View style={{ marginTop: 18 }}><Logo size={30} /></View>
-        <Text style={[s.headT, { marginTop: 14 }]}>{seller ? 'Become a NearKart Partner' : rider ? 'NearKart Delivery Partner' : 'Welcome to NearKart'}</Text>
-        <Text style={{ color: '#e6eeff', marginTop: 4 }}>{seller ? 'Sell your products online and reach shoppers near you' : rider ? 'Login or create your invited delivery partner account' : 'Login or sign up to continue'}</Text>
+        <Text style={[s.headT, { marginTop: 14 }]}>{seller ? 'Become a NearKart Partner' : 'Welcome to NearKart'}</Text>
+        <Text style={{ color: '#e6eeff', marginTop: 4 }}>{seller ? 'Sell your products online and reach shoppers near you' : 'Login or sign up to continue'}</Text>
       </View>
       {forgot ? (
         <ForgotBox onBack={() => setForgot(false)} />
@@ -8184,123 +8183,6 @@ function ProfessionalDialog({ dialog, onClose }) {
 }
 
 
-function RiderHome({ session, onLogout }) {
-  const [profile, setProfile] = useState(null);
-  const [deliveries, setDeliveries] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState('');
-  const [msg, setMsg] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [shopName, setShopName] = useState('');
-  const [inviteCode, setInviteCode] = useState('');
-  const [otpValues, setOtpValues] = useState({});
-  const refresh = async () => {
-    setLoading(true);
-    try {
-      const p = await rpc('rider_get_my_profile', {});
-      const x = Array.isArray(p) ? p[0] : p;
-      setProfile(x || null);
-      if (x && x.registered) {
-        const d = await rpc('rider_get_my_deliveries', {});
-        setDeliveries(Array.isArray(d) ? d : (d?.data || []));
-        setFullName(x.name || ''); setPhone(x.phone || ''); setMsg('');
-      }
-    } catch (e) { setMsg(errMsg(e)); }
-    finally { setLoading(false); }
-  };
-  useEffect(() => { refresh(); }, []);
-  const activate = async () => {
-    if (busy) return;
-    setBusy('activate'); setMsg('');
-    try {
-      const r = await rpc('rider_complete_delivery_partner_invite', { p_name: fullName.trim(), p_phone: phone.trim(), p_shop_name: shopName.trim(), p_code: inviteCode.trim() });
-      const x = Array.isArray(r) ? r[0] : r;
-      if (!x || x.success !== true) setMsg((x && x.message) || 'Could not verify invitation.');
-      else { setMsg('✅ Your delivery partner account is active.'); await refresh(); }
-    } catch (e) { setMsg(errMsg(e)); }
-    finally { setBusy(''); }
-  };
-  const toggleOnline = async () => {
-    if (!profile || busy) return;
-    setBusy('online'); setMsg('');
-    try { await rpc('rider_set_online_status', { p_online: !profile.online_status }); await refresh(); }
-    catch (e) { setMsg(errMsg(e)); }
-    finally { setBusy(''); }
-  };
-  const pickup = async (orderId) => {
-    setBusy(orderId); setMsg('');
-    try { await rpc('rider_mark_picked_up', { p_order_id: orderId }); await refresh(); setMsg('Parcel pickup confirmed.'); }
-    catch (e) { setMsg(errMsg(e)); }
-    finally { setBusy(''); }
-  };
-  const verifyDelivery = async (orderId) => {
-    const code = String(otpValues[orderId] || '').replace(/\D/g, '').slice(0, 6);
-    if (code.length !== 6) { setMsg('Enter the buyer 6-digit delivery OTP.'); return; }
-    setBusy(orderId); setMsg('');
-    try {
-      const r = await rpc('rider_verify_delivery_otp', { p_order_id: orderId, p_otp: code });
-      const x = Array.isArray(r) ? r[0] : r;
-      if (!x || x.success !== true) setMsg((x && x.message) || 'Delivery OTP verification failed.');
-      else { setMsg('✅ Product received confirmed. Order delivered.'); await refresh(); }
-    } catch (e) { setMsg(errMsg(e)); }
-    finally { setBusy(''); }
-  };
-  if (loading && !profile) return <View style={{ flex: 1, backgroundColor: BG, padding: 18 }}><SkeletonRows count={4} compact /></View>;
-  if (!profile || !profile.registered) return (
-    <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1, backgroundColor: BG }}>
-      <Head title="Delivery Partner Activation" sub={session?.email || 'Verify your seller invitation'} color={TEAL} />
-      <View style={[s.card, { margin: 14 }]}>
-        <Text style={s.h}>Complete your partner profile</Text>
-        <Text style={s.sub}>First confirm your NearKart email from the inbox. Then enter the same details and the 4-digit code provided by your seller. The code is valid for 5 minutes.</Text>
-        <View style={{ height: 12 }} />
-        <Field label="Full Name" value={fullName} onChangeText={setFullName} />
-        <Field label="Phone Number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-        <Field label="Shop Name" value={shopName} onChangeText={setShopName} />
-        <Field label="Seller's 4-digit Code" value={inviteCode} onChangeText={v => setInviteCode(String(v).replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" />
-        <Msg t={msg} />
-        <Btn t={busy === 'activate' ? 'Verifying...' : 'Verify & Activate Account'} disabled={!!busy} onPress={activate} style={{ marginTop: 12, minHeight: 50 }} />
-        <Btn kind="o" t="Log Out" onPress={onLogout} style={{ marginTop: 8 }} />
-      </View>
-    </ScrollView>
-  );
-  return (
-    <ScrollView style={{ flex: 1, backgroundColor: BG }} keyboardShouldPersistTaps="handled">
-      <Head title="Delivery Partner Home" sub={profile.name + ' · ' + (profile.rider_code || 'NearKart Rider')} color={TEAL} />
-      <View style={[s.card, { margin: 14 }]}>
-        <View style={s.rowB}>
-          <View style={{ flex: 1 }}>
-            <Text style={s.h}>Welcome, {profile.name}</Text>
-            <Text style={s.sub}>{profile.phone || ''} · {profile.rider_code}</Text>
-            <Text style={s.sub}>Partner shops: {(profile.shops || []).map(x => x.shop_name).join(', ') || 'NearKart'}</Text>
-          </View>
-          <Tag t={profile.online_status ? 'Online' : 'Offline'} kind={profile.online_status ? 'g' : 'y'} />
-        </View>
-        <Btn kind={profile.online_status ? 'r' : 'g'} t={busy === 'online' ? 'Updating...' : profile.online_status ? 'Go Offline' : 'Go Online'} disabled={!!busy} onPress={toggleOnline} style={{ marginTop: 12 }} />
-      </View>
-      <View style={{ paddingHorizontal: 14 }}><Msg t={msg} /></View>
-      <View style={[s.card, { marginHorizontal: 14 }]}>
-        <View style={s.rowB}><Text style={s.h}>My Deliveries</Text><Tag t={String(deliveries.filter(x => x.status !== 'delivered').length)} kind="b" /></View>
-        {deliveries.length === 0 && <Text style={s.sub}>No delivery assigned yet. Stay online for new assignments.</Text>}
-        {deliveries.map(o => (
-          <View key={o.order_id} style={{ borderTopWidth: 1, borderTopColor: LINE, paddingTop: 12, marginTop: 12 }}>
-            <Text style={s.shopN}>Order {o.order_id}</Text>
-            <Text style={s.sub}>{o.shop_name} · {o.customer_name || 'Customer'}</Text>
-            <Text style={s.sub}>{o.customer_address || o.delivery_area || 'Delivery address unavailable'}</Text>
-            <Tag t={String(o.status || '').replace(/_/g, ' ')} kind={o.status === 'delivered' ? 'g' : 'b'} />
-            {['accepted','preparing'].includes(o.status) && <Btn kind="g" t={busy === o.order_id ? 'Please wait...' : 'Confirm Parcel Pickup'} disabled={!!busy} onPress={() => pickup(o.order_id)} style={{ marginTop: 10 }} />}
-            {o.status === 'out_for_delivery' && <View style={{ marginTop: 10 }}>
-              <Field label="Buyer 6-digit Delivery OTP" value={otpValues[o.order_id] || ''} onChangeText={v => setOtpValues(prev => ({ ...prev, [o.order_id]: String(v).replace(/\D/g, '').slice(0, 6) }))} keyboardType="number-pad" />
-              <Btn t={busy === o.order_id ? 'Verifying...' : 'Verify OTP · Mark Delivered'} disabled={!!busy} onPress={() => verifyDelivery(o.order_id)} />
-            </View>}
-          </View>
-        ))}
-      </View>
-      <View style={{ height: 28 }} />
-    </ScrollView>
-  );
-}
-
 function AppContent() {
   const insets = useSafeAreaInsets();
   const [productCategories, setProductCategories] = useState([]);
@@ -8383,7 +8265,7 @@ function AppContent() {
   const [focusId, setFocusId] = useState(null);
   const [catInit, setCatInit] = useState(null);
   const [done, setDone] = useState(null);
-  const [authRole, setAuthRole] = useState(null); // null | 'buyer' | 'seller' | 'rider'
+  const [authRole, setAuthRole] = useState(null); // null | 'buyer' | 'seller'
   const [recovery, setRecovery] = useState(null);
   const [myShop, setMyShop] = useState(null);
   const [shopLoading, setShopLoading] = useState(false);
@@ -8573,10 +8455,17 @@ function AppContent() {
       address: (row && row.address) || '',
       pincode: (row && row.pincode) || '',
     });
+    if ((row && row.role === 'rider') || requestedRole === 'rider') {
+      SESSION = null;
+      sessionStore.del();
+      setSession(null);
+      setRole('buyer');
+      Alert.alert('Open NearKart Rider', 'Rider accounts must use the separate NearKart Rider app.');
+      return;
+    }
     const seller = (row && row.role === 'seller') || requestedRole === 'seller';
-    const rider = (row && row.role === 'rider') || requestedRole === 'rider';
-    setRole(seller ? 'seller' : rider ? 'rider' : 'buyer');
-    if (!seller && !rider && persist) {
+    setRole(seller ? 'seller' : 'buyer');
+    if (!seller && persist) {
       const seenTrust = await store.get('buyer_first_login_trust_v1');
       if (!seenTrust) setShowFirstLoginTrust(true);
     }
@@ -8782,11 +8671,6 @@ function AppContent() {
         <AuthScreen role={authRole} onSession={onSession} onClose={() => setAuthRole(null)} />
       </SafeAreaView>
     );
-  }
-
-  // ---------- delivery partner ----------
-  if (session && role === 'rider') {
-    return <SafeAreaView style={{ flex: 1, backgroundColor: SURFACE }}><StatusBar barStyle="light-content" backgroundColor="transparent" translucent /><RiderHome session={session} onLogout={logout} /></SafeAreaView>;
   }
 
   // ---------- seller (Partner Hub) ----------
