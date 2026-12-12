@@ -79,12 +79,10 @@ async function uploadRiderLocation(session, coords) {
   const latitude = Number(coords.latitude);
   const longitude = Number(coords.longitude);
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return;
-  await rawRequest(
-    '/rest/v1/delivery_partner_profiles?user_id=eq.' + encodeURIComponent(session.user.id),
-    'PATCH',
-    { last_latitude: latitude, last_longitude: longitude, last_location_at: new Date().toISOString() },
-    session.access_token
-  );
+  await rawRequest('/rest/v1/rpc/rider_update_location', 'POST', {
+    p_latitude: latitude,
+    p_longitude: longitude,
+  }, session.access_token);
 }
 
 async function updateBackgroundLocation(locations) {
@@ -157,6 +155,10 @@ export default function App() {
   const [authMode, setAuthMode] = useState('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [signupName, setSignupName] = useState('');
+  const [signupPhone, setSignupPhone] = useState('');
+  const [vehicleType, setVehicleType] = useState('Bike');
+  const [vehicleNumber, setVehicleNumber] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
   const [authMessage, setAuthMessage] = useState('');
   const [profile, setProfile] = useState(null);
@@ -352,13 +354,20 @@ export default function App() {
       setAuthMessage('Valid email aur minimum 6-character password enter karo.');
       return;
     }
+    if (authMode === 'signup' && (signupName.trim().length < 2 || signupPhone.replace(/\D/g, '').length < 10)) {
+      setAuthMessage('Signup ke waqt wahi full name aur 10-digit phone enter karo jo seller ko diya tha.');
+      return;
+    }
     setAuthBusy(true);
     setAuthMessage('');
     try {
       if (authMode === 'signup') {
         const redirect = encodeURIComponent('nearkart-rider://auth/callback');
         const result = await rawRequest('/auth/v1/signup?redirect_to=' + redirect, 'POST', {
-          email: cleanEmail, password, data: { role: 'rider' },
+          email: cleanEmail, password, data: {
+            role: 'rider', full_name: signupName.trim(), phone: signupPhone.trim(),
+            vehicle_type: vehicleType.trim() || 'Bike', vehicle_number: vehicleNumber.trim(),
+          },
         }, null);
         if (result?.access_token && result?.user) {
           const next = { access_token: result.access_token, refresh_token: result.refresh_token, user: result.user, expires_at: Date.now() + Number(result.expires_in || 3600) * 1000 };
@@ -391,15 +400,13 @@ export default function App() {
 
   const activateRider = async () => {
     if (busy) return;
-    if (fullName.trim().length < 2 || phone.replace(/\D/g, '').length < 10 || shopName.trim().length < 2 || inviteCode.length !== 4) {
-      setMessage('Name, valid phone, seller shop name aur 4-digit code fill karo.');
+    if (inviteCode.length !== 4) {
+      setMessage('Seller ka 4-digit code enter karo.');
       return;
     }
     setBusy('activate'); setMessage('');
     try {
-      const result = await rpc('rider_complete_delivery_partner_invite', {
-        p_name: fullName.trim(), p_phone: phone.trim(), p_shop_name: shopName.trim(), p_code: inviteCode,
-      });
+      const result = await rpc('rider_complete_delivery_partner_invite', { p_code: inviteCode });
       const value = Array.isArray(result) ? result[0] : result;
       if (value?.success !== true) setMessage(value?.message || 'Seller invitation verify nahi hua.');
       else {
@@ -524,6 +531,12 @@ export default function App() {
             <Card style={styles.authCard}>
               <Text style={styles.heading}>{authMode === 'login' ? 'Rider Login' : 'Create Rider Account'}</Text>
               <Text style={styles.muted}>Rider account Buyer/Seller app se separate rahega.</Text>
+              {authMode === 'signup' && <>
+                <Field label="Full name (same as seller invitation)" value={signupName} onChangeText={setSignupName} autoCapitalize="words" />
+                <Field label="Phone number (same as seller invitation)" value={signupPhone} onChangeText={setSignupPhone} keyboardType="phone-pad" maxLength={15} />
+                <Field label="Vehicle type" value={vehicleType} onChangeText={setVehicleType} autoCapitalize="words" />
+                <Field label="Vehicle number (optional)" value={vehicleNumber} onChangeText={setVehicleNumber} autoCapitalize="characters" />
+              </>}
               <Field label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address" />
               <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry />
               <Text style={styles.message}>{authMessage}</Text>
@@ -549,10 +562,7 @@ export default function App() {
           <Header title="Rider Verification" subtitle={session.user?.email || 'Seller invitation required'} onLogout={logout} />
           <Card>
             <Text style={styles.heading}>Activate your rider account</Text>
-            <Text style={styles.muted}>Seller se mila hua same name, phone, shop name aur 4-digit code enter karo. Code 5 minutes ke liye valid hota hai; galat attempts server par limited hain.</Text>
-            <Field label="Full name" value={fullName} onChangeText={setFullName} autoCapitalize="words" />
-            <Field label="Phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={15} />
-            <Field label="Shop name (inviting shop)" value={shopName} onChangeText={setShopName} autoCapitalize="words" />
+            <Text style={styles.muted}>Seller invitation ke same name aur phone signup ke waqt save hue hain. Ab seller ka 4-digit code enter karo. Code 5 minutes valid hota hai; attempt limit server par enforce hoti hai.</Text>
             <Field label="Seller's 4-digit code" value={inviteCode} onChangeText={v => setInviteCode(v.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" maxLength={4} />
             {!!message && <Text style={styles.message}>{message}</Text>}
             <Button title={busy === 'activate' ? 'Verifying…' : 'Verify & Activate'} onPress={activateRider} disabled={!!busy} />
