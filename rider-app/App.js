@@ -114,7 +114,7 @@ if (!TaskManager.isTaskDefined(LOCATION_TASK)) {
 }
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldShowAlert: true, shouldPlaySound: true, shouldSetBadge: false }),
+  handleNotification: async () => ({ shouldShowAlert: true, shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
 });
 
 function Button({ title, onPress, kind = 'primary', disabled = false, small = false }) {
@@ -173,6 +173,7 @@ export default function App() {
   const [refreshing, setRefreshing] = useState(false);
   const [gpsStatus, setGpsStatus] = useState('GPS not started');
   const lastRequestIds = useRef(new Set());
+  const pushRegistered = useRef(false);
   const foregroundWatch = useRef(null);
   const appState = useRef(AppState.currentState);
 
@@ -251,6 +252,50 @@ export default function App() {
     });
     return () => subscription.remove();
   }, [loadRiderData]);
+
+  useEffect(() => {
+    if (!session || !profile?.registered || pushRegistered.current) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        if (Platform.OS === 'android') {
+          await Notifications.setNotificationChannelAsync('default', {
+            name: 'NearKart Rider updates',
+            importance: Notifications.AndroidImportance.MAX,
+            vibrationPattern: [0, 180, 120, 180],
+            sound: 'nearkart_notification.mp3',
+          });
+        }
+        let permission = await Notifications.getPermissionsAsync();
+        if (permission.status !== 'granted') permission = await Notifications.requestPermissionsAsync();
+        if (permission.status !== 'granted') return;
+        const token = Platform.OS === 'android'
+          ? await Notifications.getDevicePushTokenAsync()
+          : await Notifications.getExpoPushTokenAsync({ projectId: '3744b922-34e1-4087-841c-999a2d5549a2' });
+        if (cancelled || !token?.data) return;
+        await rpc('register_push_token', {
+          p_token: token.data,
+          p_platform: Platform.OS === 'android' ? 'android-fcm' : Platform.OS,
+          p_device_name: 'NearKart Rider',
+        });
+        pushRegistered.current = true;
+      } catch (error) {
+        setMessage('Push notifications setup: ' + messageOf(error));
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [session, profile?.registered]);
+
+  useEffect(() => {
+    const handleUrl = ({ url }) => {
+      if (String(url || '').startsWith('nearkart-rider://auth/callback')) {
+        setAuthMessage('Email confirmation link open ho gaya. Ab apne Rider account se login karo.');
+      }
+    };
+    Linking.getInitialURL().then(url => { if (url) handleUrl({ url }); }).catch(() => {});
+    const subscription = Linking.addEventListener('url', handleUrl);
+    return () => subscription.remove();
+  }, []);
 
   useEffect(() => {
     if (!session || !profile?.registered) return;
