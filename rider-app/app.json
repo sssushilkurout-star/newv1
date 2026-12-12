@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "NearKart Rider",
+    "slug": "nearkart-rider",
+    "scheme": "nearkart-rider",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "icon": "../nearkart-icon.png",
+    "splash": {
+      "image": "../nearkart-splash-transparent.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#07172f"
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow NearKart Rider to use your location to receive nearby delivery requests and share live delivery progress.",
+          "locationAlwaysPermission": "Allow NearKart Rider to update your delivery location while the app is in the background.",
+          "locationWhenInUsePermission": "Allow NearKart Rider to use your location while you are online.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#20c5df",
+          "sounds": [
+            "../nearkart_notification.mp3"
+          ]
+        }
+      ],
+      "expo-secure-store"
+    ],
+    "android": {
+      "package": "com.nearkart.rider",
+      "googleServicesFile": "../google-services.json",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "extra": {
+      "supabaseUrl": "https://mfdiicegsgbcbvyeuxgi.supabase.co",
+      "supabasePublishableKey": "sb_publishable_I_ypFDUGPQdtct0U5FMhAQ_02rIepBx",
+      "eas": {
+        "projectId": ""
+      }
+    },
+    "updates": {
+      "fallbackToCacheTimeout": 0
+    }
+  }
+}
