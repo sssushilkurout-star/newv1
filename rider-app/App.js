@@ -143,11 +143,11 @@ function Card({ children, style }) {
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
-function MapLink({ label, latitude, longitude }) {
-  const lat = Number(latitude), lon = Number(longitude);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-  const url = 'https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lon;
-  return <Button title={label} kind="ghost" small onPress={() => Linking.openURL(url)} />;
+function RouteLink({ pickupLat, pickupLon, dropLat, dropLon }) {
+  const values = [pickupLat, pickupLon, dropLat, dropLon].map(Number);
+  if (!values.every(Number.isFinite)) return null;
+  const url = 'https://www.google.com/maps/dir/?api=1&origin=' + values[0] + ',' + values[1] + '&destination=' + values[2] + ',' + values[3] + '&travelmode=driving';
+  return <Button title="Open pickup → drop route" kind="ghost" small onPress={() => Linking.openURL(url)} />;
 }
 
 export default function App() {
@@ -164,6 +164,7 @@ export default function App() {
   const [profile, setProfile] = useState(null);
   const [deliveries, setDeliveries] = useState([]);
   const [requests, setRequests] = useState([]);
+  const [earnings, setEarnings] = useState(null);
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [shopName, setShopName] = useState('');
@@ -192,11 +193,13 @@ export default function App() {
       const current = Array.isArray(p) ? p[0] : p;
       setProfile(current || null);
       if (current?.registered) {
-        const [d, r] = await Promise.all([
+        const [d, r, e] = await Promise.all([
           rpc('rider_get_my_deliveries', {}),
           rpc('rider_get_my_assignment_requests', {}),
+          rpc('rider_get_my_earnings', {}),
         ]);
         setDeliveries(toArray(d));
+        setEarnings(Array.isArray(e) ? e[0] : e);
         const incoming = toArray(r);
         const fresh = incoming.filter(item => item.request_id && !lastRequestIds.current.has(String(item.request_id)));
         if (fresh.length && lastRequestIds.current.size) {
@@ -214,6 +217,7 @@ export default function App() {
       } else {
         setDeliveries([]);
         setRequests([]);
+        setEarnings(null);
       }
     } catch (error) {
       setMessage(messageOf(error));
@@ -604,6 +608,17 @@ export default function App() {
 
         {!!message && <Text style={styles.message}>{message}</Text>}
 
+        <Card>
+          <Text style={styles.heading}>My earnings</Text>
+          <Text style={styles.totalEarnings}>₹{Number(earnings?.total_earned || 0).toFixed(0)}</Text>
+          <View style={styles.stats}>
+            <Stat label="Today" value={'₹' + Number(earnings?.today_earned || 0).toFixed(0)} />
+            <Stat label="This week" value={'₹' + Number(earnings?.week_earned || 0).toFixed(0)} />
+            <Stat label="This month" value={'₹' + Number(earnings?.month_earned || 0).toFixed(0)} />
+          </View>
+          <Text style={styles.muted}>100% delivery charge share · No NearKart commission</Text>
+        </Card>
+
         <Section title="New delivery requests" count={requests.length} />
         {requests.length === 0 ? <Empty text={profile.online_status ? 'No new requests right now. Keep GPS enabled.' : 'Go online to receive nearby delivery requests.'} /> : requests.map(item => (
           <Card key={String(item.request_id)}>
@@ -615,8 +630,7 @@ export default function App() {
             <Text style={styles.bodyText}>Deliver to: {item.customer_name || 'Customer'} · {item.customer_address || item.delivery_area || 'Address unavailable'}</Text>
             <Text style={styles.earnings}>Earning ₹{Number(item.earnings || item.delivery_charge || 0).toFixed(0)}</Text>
             <View style={styles.actions}>
-              <MapLink label="Pickup map" latitude={item.shop_latitude} longitude={item.shop_longitude} />
-              <MapLink label="Drop map" latitude={item.buyer_latitude} longitude={item.buyer_longitude} />
+              <RouteLink pickupLat={item.shop_latitude} pickupLon={item.shop_longitude} dropLat={item.buyer_latitude} dropLon={item.buyer_longitude} />
             </View>
             <View style={styles.actions}>
               <View style={styles.flex}><Button title={busy === String(item.request_id) ? 'Please wait…' : 'Accept'} onPress={() => respondRequest(item.request_id, 'accept')} disabled={!!busy} /></View>
@@ -636,8 +650,7 @@ export default function App() {
             <Text style={styles.bodyText}>Drop: {order.customer_name || 'Customer'} · {order.customer_address || order.delivery_area || 'Address unavailable'}</Text>
             <Text style={styles.earnings}>Earning ₹{Number(order.earnings || order.delivery_fee || order.delivery_charge || 0).toFixed(0)}</Text>
             <View style={styles.actions}>
-              <MapLink label="Pickup map" latitude={order.shop_latitude} longitude={order.shop_longitude} />
-              <MapLink label="Drop map" latitude={order.buyer_latitude} longitude={order.buyer_longitude} />
+              <RouteLink pickupLat={order.shop_latitude} pickupLon={order.shop_longitude} dropLat={order.buyer_latitude} dropLon={order.buyer_longitude} />
             </View>
             {['accepted', 'preparing'].includes(order.status) && (
               <Button title={busy === order.order_id ? 'Please wait…' : 'Confirm parcel pickup'} onPress={() => pickup(order.order_id)} disabled={!!busy} />
@@ -725,6 +738,7 @@ const styles = StyleSheet.create({
   count: { color: C.cyan, fontWeight: '900', fontSize: 13 },
   timer: { color: C.amber, fontSize: 11, fontWeight: '800' },
   earnings: { color: C.green, fontSize: 15, fontWeight: '900', marginTop: 2 },
+  totalEarnings: { color: C.green, fontSize: 29, fontWeight: '900', marginTop: 1 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 4 },
   empty: { paddingVertical: 18, alignItems: 'center' },
 });
